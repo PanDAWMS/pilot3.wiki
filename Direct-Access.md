@@ -1,0 +1,1 @@
+Direct Access refers to the ability to skip stage-in and refer the opening of the file in question to the payload, which accesses it directly from the storage. Details can be found in the [Pilot wiki](https://twiki.cern.ch/twiki/bin/view/PanDA/DirectAccess). 
