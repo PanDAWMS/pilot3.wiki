@@ -1,11 +1,11 @@
-# HPC workflow in Pilot 2 
+# HPC workflow in Pilot 3 
 
-The Pilot 2 HPC workflow is a special mode where the application works without a remote connection to PanDA server or other 
-remote facilities. All intercommunications in this case are managed by the Harvester application. Also, in this mode Pilot 2 acts like a simple MPI application, which performs execution of multiple jobs on the computing nodes of the HPC. 
+The Pilot 3 HPC workflow is a special mode where the application works without a remote connection to PanDA server or other 
+remote facilities. All intercommunications in this case are managed by the Harvester application. Also, in this mode Pilot 3 acts like a simple MPI application, which performs execution of multiple jobs on the computing nodes of the HPC. 
 
 ### How to launch HPC workflow
 
-To launch the HPC workflow in Pilot 2 the command line parameter '-w generic_hpc' (Pilot option) should be specified.
+To launch the HPC workflow in Pilot 3 the command line parameter '-w generic_hpc' (Pilot option) should be specified.
 
 ### HPC PlugIns
 
