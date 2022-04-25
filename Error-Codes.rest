@@ -386,17 +386,17 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1364       | MISSINGCREDENTIALS             | Unable to locate credentials | Error set if "Unable to locate credentials" is found in the S3|
 |            |                                | for S3 transfer              | transfer command output                                       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1365       | NOCTYPES                       | Python module ctypes not     |                                                            |
-|            |                                | available on worker node     |                                                                |
+| 1365       | NOCTYPES                       | Python module ctypes not     |                                                               |
+|            |                                | available on worker node     |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1366       | CHECKSUMCALCFAILURE            | Failure during checksum      |                                                            |
-|            |                                | calculation                  |                                                                 |
+| 1366       | CHECKSUMCALCFAILURE            | Failure during checksum      |                                                               |
+|            |                                | calculation                  |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1367       | COMMANDTIMEDOUT                | Command timed out            |                                                            |
+| 1367       | COMMANDTIMEDOUT                | Command timed out            |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1368       | REMOTEFILEOPENTIMEDOUT         | Remote file open timed out   |                                                            |
+| 1368       | REMOTEFILEOPENTIMEDOUT         | Remote file open timed out   |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1369       | FRONTIER                       | Frontier error               |                                                            |
+| 1369       | FRONTIER                       | Frontier error               |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1370       | VOMSPROXYABOUTTOEXPIRE         | VOMS proxy is about to expire| Internal use only.                                         |
+| 1370       | VOMSPROXYABOUTTOEXPIRE         | VOMS proxy is about to expire| Internal use only.                                            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
