@@ -17,6 +17,7 @@
     * [Configuration file](Pilot-configuration)
   * [Timing Measurements](Timing-measurements)
   * [Copy Tools](Copy-tools)
+  * [Pilot release procedure](Pilot-release-procedure)
 
 ### Developer pages
   * [Job Object](Job-object)
