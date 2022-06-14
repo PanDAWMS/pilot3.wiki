@@ -21,7 +21,7 @@ The following list describes the queuedata fields currently used by the Pilot.
 | astorages                  | Associated DDM storage endpoints                                                          |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | atlas_site                 | Redundant site name (alternative to 'gstat'. Only used for ATLAS; gets internally mapped  |
-|                            | to queuedata.site)                                                                        |
+|                            | to queuedata.site. If gstat is always set atlas_site could be removed after Pilot cleanup)|
 +----------------------------+-------------------------------------------------------------------------------------------+
 | catchall                   | Preliminary parameters for dev/integration that may or may not become permanent parameter |
 +----------------------------+-------------------------------------------------------------------------------------------+
