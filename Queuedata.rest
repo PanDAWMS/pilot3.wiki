@@ -5,13 +5,14 @@ The following list describes the queuedata fields currently used by the Pilot.
 +----------------------------+-------------------------------------------------------------------------------------------+
 | Data member                | Meaning                                                                                   |
 +============================+===========================================================================================+
-| acopytools                 | ..                                                                                        |
+| acopytools                 | Dictionary with associated pilot copy tools; used to associate a copy tool (e.g. 'rucio') |
+|                            | with the various read/write activities                                                    |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| acopytools_schemas         | ..                                                                                        |
+| acopytools_schemas         | DEPRECATED? (Used in the pilot, but queuedata doesn't seem to contain it)                 |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| allow_lan                  | ..                                                                                        |
+| allow_lan                  | Allow LAN access (whatever method) for stage-in                                           |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| allow_wan                  | ..                                                                                        |
+| allow_wan                  | Allow WAN access (whatever method) for stage-in                                           |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | appdir                     | Optional string for defining the directory in which software releases are installed       |
 +----------------------------+-------------------------------------------------------------------------------------------+
@@ -19,7 +20,8 @@ The following list describes the queuedata fields currently used by the Pilot.
 +----------------------------+-------------------------------------------------------------------------------------------+
 | astorages                  | ..                                                                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| atlas_site                 | ..                                                                                        |
+| atlas_site                 | Redundant site name (alternative to 'gstat'. Only used for ATLAS; gets internally mapped  |
+|                            | to queuedata.site)                                                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | catchall                   | Preliminary parameters for dev/integration that may or may not become permanent parameter |
 +----------------------------+-------------------------------------------------------------------------------------------+
@@ -41,7 +43,7 @@ The following list describes the queuedata fields currently used by the Pilot.
 +----------------------------+-------------------------------------------------------------------------------------------+
 | es_stageout_gap            | ..                                                                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| gstat                      | ..                                                                                        |
+| gstat                      | Site name (gets internally mapped to queuedata.site)                                      |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | is_cvmfs                   | ..                                                                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
