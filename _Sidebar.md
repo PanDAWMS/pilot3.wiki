@@ -26,6 +26,7 @@
   * [Rucio Traces](Rucio-traces)
   * [Python](Python)
   * [Xcache](Xcache)
+  * [Queuedata](Queuedata)
   * [Utility Commands](Utility-commands)
 
 ### Related links
