@@ -18,7 +18,7 @@ The following list describes the queuedata fields currently used by the Pilot.
 +----------------------------+-------------------------------------------------------------------------------------------+
 | aprotocols                 | Received but not currently used by the Pilot                                              |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| astorages                  | Associated DDM storage endpoints                                                              |
+| astorages                  | Associated DDM storage endpoints                                                          |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | atlas_site                 | Redundant site name (alternative to 'gstat'. Only used for ATLAS; gets internally mapped  |
 |                            | to queuedata.site)                                                                        |
