@@ -16,16 +16,16 @@ The following list describes the queuedata fields currently used by the Pilot.
 +----------------------------+-------------------------------------------------------------------------------------------+
 | appdir                     | Optional string for defining the directory in which software releases are installed       |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| aprotocols                 | ..                                                                                        |
+| aprotocols                 | Received but not currently used by the Pilot                                              |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| astorages                  | ..                                                                                        |
+| astorages                  | Associated DDM storage endpoints                                                              |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | atlas_site                 | Redundant site name (alternative to 'gstat'. Only used for ATLAS; gets internally mapped  |
 |                            | to queuedata.site)                                                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | catchall                   | Preliminary parameters for dev/integration that may or may not become permanent parameter |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| cmtconfig                  | ..                                                                                        |
+| cmtconfig                  | Platform information                                                                      |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | container_options          | ..                                                                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
