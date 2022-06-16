@@ -34,4 +34,8 @@ Jobs are downloaded and processed sequentially until the Pilot runs out of time 
 
 The PanDA Pilot is executed on the worker nodes on local resources, on grids and clouds, on HPCs and on volunteer computers. It is downloaded and run by wrapper scripts that are sent by Pilot factories to the worker nodes via batch systems. A Pilot interacts with the PanDA server either directly, via a local instance of the ARC Control Tower (a job management framework used on Nordugrid) or with the resource-facing Harvester service (which provides resource provisioning and workload shaping).
 
+# Release announcements
+
+New Pilot releases will be announced on the panda-pilot-announce e-group list. Please [subscribe](https://e-groups.cern.ch/e-groups/Egroup.do?egroupId=10505428) if you want to stay informed.
+
 ![](http://project-atlas-gmsb.web.cern.ch/project-atlas-gmsb/pilot2wiki/OV_Overview.png)
