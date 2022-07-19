@@ -28,7 +28,7 @@
   * [Xcache](Xcache)
   * [Queuedata](Queuedata)
   * [Utility Commands](Utility-commands)
-  * [Internal threads](Internal-threads)
+  * [Internal Threads](Internal-threads)
 
 ### Related links
   * [More Information](More-information)
