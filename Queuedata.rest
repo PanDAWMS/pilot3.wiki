@@ -39,7 +39,7 @@ The following list describes the queuedata fields currently used by the Pilot.
 +----------------------------+-------------------------------------------------------------------------------------------+
 | direct_access_wan          | Boolean used to enable direct access mode over WAN                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
-| environ                    | List of environment variables to be set - CURRENTLY NOT USED BY PILOT, ONLY RECEIVED      |
+| environ                    | List of environment variables to be added to the payload command                          |
 +----------------------------+-------------------------------------------------------------------------------------------+
 | es_stageout_gap            | ..                                                                                        |
 +----------------------------+-------------------------------------------------------------------------------------------+
