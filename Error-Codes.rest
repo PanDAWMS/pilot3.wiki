@@ -400,4 +400,6 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1370       | VOMSPROXYABOUTTOEXPIRE         | VOMS proxy is about to expire| Internal use only.                                            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-
+| 1371       | BADOUTPUTFILENAME              | Output file name does not    | Naming convention can be defined in copytool_definitions.py   |
+|            |                                | follow naming convention     |                                                               |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
