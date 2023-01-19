@@ -15,20 +15,22 @@ Jobs are downloaded and processed sequentially until the Pilot runs out of time 
 * The Pilot is launched by a pilot wrapper script sent to the WN by Harvester/batch system
 * It is responsible for running payloads created by the users or production system, and monitors all steps and keeping the server updated
   * Any necessary input, and produced output will be transferred from/to the current storage element
-  * Input may be accessed directly from storage
+  * Input may be accessed directly from storage by the payload, in which case the pilot will not transfer the file
   * The payload may consist of a suite of pre-, co- and post-processes as well as the main payload itself (e.g. in HPO jobs)
   * The Pilot can execute special utility processes (e.g. xcache service and memory monitoring tools)
   * All processes can be executed in their own containers, either predetermined or set by the users
-  * In the event service mode, the Pilot launches and feeds a payload with event ranges (a set of events to be processed) downloaded from the server
+  * In event service mode, the Pilot launches and feeds a payload with event ranges (a set of events to be processed) downloaded from the server
 * All server communications are done with secure https
 * File transfers are handled by dedicated copy tools
-  * rucio, xrdcp, gfal, gs, s3, mv/cp/ln, objectstore, lsm (locally defined)
+  * Currently supported copy tools: rucio, xrdcp, gfal, gs, s3, mv/cp/ln, objectstore, lsm (locally defined)
 * Support for HPCs with no outside network communications is done via plug-ins or entire workflows (in the case of Raythena)
-* Identification and reporting of 120+ unique errors
-* Troublesome payloads can be debugged live (PanDA monitor) via the tail of latest modified file uploaded on each server update (every five minutes in debug mode)
-* The Pilot is user (“experiment”) independent and the user codes are stored in plug-ins
-* The current version is Python 3.6 compliant
-  * A GitHub pull request triggers unit tests and flake8 verifications for Python 3.6, 3.7, 3.8 and 3.9
+* Identification and reporting of 130+ unique errors
+* Troublesome payloads can be debugged live (PanDA monitor) via the tail of latest modified file uploaded on each server update (every five minutes in debug mode) or live via near real-time logging with the help of Google Cloud Logging, Fluentd and Logstash
+* The Pilot is user (“experiment”) independent with the user code stored in plug-ins
+  * Pilot plug-ins exist for ATLAS, sPHENIX and Rubin
+* The Pilot may run in stager mode, in which is only performs file staging
+* The current version is Python 3 compliant
+  * A GitHub pull request triggers unit tests and flake8 verifications for Python 3.7, 3.8 and 3.9
 
 # How does the Pilot fit into the PanDA hierarchy?
 
