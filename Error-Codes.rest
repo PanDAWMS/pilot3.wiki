@@ -403,3 +403,7 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1371       | BADOUTPUTFILENAME              | Output file name does not    | Naming convention can be defined in copytool_definitions.py   |
 |            |                                | follow naming convention     |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1372       | APPTAINERNOTINSTALLED          | VOMS proxy is about to expire| Apptainer not installed.                                      |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1373       | CERTIFICATEHASEXPIRED          | Certificate has expired      |                                                               |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
