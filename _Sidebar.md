@@ -29,7 +29,7 @@
   * [Queuedata](Queuedata)
   * [Utility Commands](Utility-commands)
   * [Internal Threads](Internal-threads)
-  * [Real-time logging](Real-time-logging)
+  * [Real-Time Logging](Real-time-logging)
 
 ### Related links
   * [More Information](More-information)
