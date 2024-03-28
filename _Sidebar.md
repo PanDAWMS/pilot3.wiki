@@ -15,6 +15,7 @@
     * [Environment variables](Pilot-env)
     * [Input options](Pilot-options)
     * [Configuration file](Pilot-configuration)
+    * [Debug mode](Debug-mode)
   * [Timing Measurements](Timing-measurements)
   * [Copy Tools](Copy-tools)
   * [Pilot release procedure](Pilot-release-procedure)
