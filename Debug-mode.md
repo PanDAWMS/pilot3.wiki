@@ -1,0 +1,1 @@
+In debug mode, the pilot will print out (much) more information. This mode can be activated with the -d pilot option. Simplest is to have Harvester set it by adding --debug to pilot_args in CRIC for the relevant queue.
