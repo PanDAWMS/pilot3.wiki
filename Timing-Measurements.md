@@ -4,8 +4,6 @@ The pilot sends a timing string to the server during the final job update with t
 
 pilotTiming = time_getjob | time_stagein | time_payload | time_stageout | time_initial_setup | time_payload_setup
 
-(was: pilotTiming = time_getjob | time_stagein | time_payload | time_stageout | time_total_setup)
-
 where
 
 * time_getjob: time for getJob curl operation to finish.
@@ -16,6 +14,8 @@ where
 * time_payload_setup: the time measured from before to after the payload setup (in case a '%H:%M:%S %Y/%m/%d'-time/date string is present at the beginning of the payload.stdout, the pilot will use it to improve the setup time measurement at the end of the payload)
 
 (as of June 2022, currently the time_total_setup is still being reported which means time_initial_setup + time_payload_setup).
+
+From pilot version 3.9.2, in the case of remote i/o verification, the time to complete the verification is subtracted from the setup time, and added to the stage-in time. Prior to this version, it was included in the setup time.
 
 # CPU Consumption
 
