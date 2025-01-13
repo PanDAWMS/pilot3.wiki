@@ -410,9 +410,9 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1374       | REMOTEFILEDICTDOESNOTEXIST     | Remote file open dictionary  |                                                               |
 |            |                                | does not exist               |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1375       | LEASETIME                      | Lease time is up             | For DASK mode (internal use only)                          |
+| 1375       | LEASETIME                      | Lease time is up             | For DASK mode (internal use only)                             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1376       | LOGCREATIONTIMEOUT             | Log file creation timed out  |                                                            |
+| 1376       | LOGCREATIONTIMEOUT             | Log file creation timed out  |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1377       | CVMFSISNOTALIVE                | CVMFS is not responding      | Pilot returns exit code 64 to the wrapper                  |
+| 1377       | CVMFSISNOTALIVE                | CVMFS is not responding      | Pilot returns exit code 64 to the wrapper                     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
