@@ -419,3 +419,5 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1378       | LSETUPTIMEDOUT                 | Lsetup command timed out     |                                                               |
 |            |                                | during remote file open      |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1379       | PREEMPTION                     | Job was preempted            | Replaced SIGTERM error to PREEMPTION for Kubernetes resource  |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
