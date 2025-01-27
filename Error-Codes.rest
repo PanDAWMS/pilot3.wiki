@@ -429,3 +429,6 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1382       | PROXYTOOSHORT                  | Proxy is too short           | Verified at the beginning of the pilot. Proxy must be over    |
 |            |                                |                              | 72h long. Pilot returns exit code 80 to the wrapper           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1383       | STAGEOUTAUTHENTICATIONFAILURE  | Authentication failure during|                                                               |
+|            |                                | stage-out                    |                                                               |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
