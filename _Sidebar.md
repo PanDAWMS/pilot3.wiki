@@ -17,7 +17,8 @@
     * [Configuration file](Pilot-configuration)
     * [Debug mode](Debug-mode)
   * [Timing Measurements](Timing-measurements)
-  * [Copy Tools](Copy-tools)
+  * [Copy Tools](Copy-tool)
+  * [Fallback Mechanism in Unified PanDA Queues](Fallback-Mechanism-in-Unified-PanDA-Queues)
   * [Pilot release procedure](Pilot-release-procedure)
 
 ### Developer pages
