@@ -16,6 +16,7 @@
     * [Input options](Pilot-options)
     * [Configuration file](Pilot-configuration)
     * [Debug mode](Debug-mode)
+    * [Dev pilot](Dev-pilot)
   * [Timing Measurements](Timing-measurements)
   * [Copy Tools](Copy-tools)
   * [Fallback Mechanism in Unified PanDA Queues](Fallback-Mechanism-in-Unified-PanDA-Queues)
