@@ -1,0 +1,1 @@
+To use a development version of the pilot on a test queue, one needs to add, or update, the _pilot_url_ parameter in the "Associated Params"-section on a queue page in CRIC. By convention, the tarball of a dev pilot is typically named pilot3-A.B.C.D.tar.gz (where the A.B.C.D are the version numbers).
