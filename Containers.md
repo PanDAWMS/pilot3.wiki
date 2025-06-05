@@ -1,6 +1,6 @@
 ## Introduction
 
-The pilot has the ability to execute the payload within a singularity container using two different methods; using 1) ALRB or 2) raw singularity. Currently, ALRB is the preferred method in ATLAS, but it can be set in the Pilot default config file. Details can be found in the sections below.
+The pilot has the ability to execute the payload within a singularity/apptainer container using two different methods; using 1) ALRB or 2) raw singularity. Currently, ALRB is the preferred method in ATLAS, but it can be set in the Pilot default config file. Details can be found in the sections below.
 
 ## ALRB
 
@@ -41,7 +41,7 @@ where the <code>workdir</code> is the working directory, <code>singularity_optio
 | Field name        | Typical value                                   | Meaning                                              |
 | ----------------- | ----------------------------------------------- | ---------------------------------------------------- |
 | container_options | -B /cvmfs,/scratch,/etc/grid-security --contain | Option to be added to raw "singularity exec" command |
-| container_type    | singularity:pilot | Container name and the name of the component that should set it up (pilot or wrapper). Pilot can handle string like 'singularity:pilot;docker:wrapper'. |
+| container_type    | singularity:pilot | Container name and the name of the component that should set it up (pilot or wrapper). Pilot can handle strings like 'singularity:pilot;docker:wrapper'. If middleware is to be containerised, add 'container:middleware' (;-separated).|
 
 ## Pilot default config parameters
 
