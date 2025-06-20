@@ -11,12 +11,13 @@
   * [Error Codes](Error-codes)
   * [Containers](Containers)
   * [Special Algorithms](Special-Algorithms-and-Functionalities)
-  * Pilot Configuration
+  * Configuration
     * [Environment variables](Pilot-env)
     * [Input options](Pilot-options)
     * [Configuration file](Pilot-configuration)
     * [Debug mode](Debug-mode)
     * [Dev pilot](Dev-pilot)
+    * [Rucio client](Rucio-client)
   * [Timing Measurements](Timing-measurements)
   * [Copy Tools](Copy-tools)
   * [Fallback Mechanism in Unified PanDA Queues](Fallback-Mechanism-in-Unified-PanDA-Queues)
