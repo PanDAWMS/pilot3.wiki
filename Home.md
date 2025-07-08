@@ -1,6 +1,8 @@
 # Introduction
 
-The PanDA Pilot has been used by ATLAS and other experiments for well over a decade. To meet the demands of extending PanDA beyond grids and ATLAS, the original Pilot (henceforth referred to as Pilot 1) was rewritten and Pilot 2 was born. Between 2020-2021, Python 3 support was added to Pilot 2. In late 2021, the Python 2 support was removed and work began to replace older code constructs for the more modern Python 3, the resulting Pilot 3 was created. As of 2022, the minimum supported Python version is 3.6.
+The PanDA Pilot 3 is a client application for the PanDA (Production and Distributed Analysis) Workload Management System (WMS). Its primary role is to run on a worker node, fetch jobs from a PanDA server, execute the job payload (e.g., a scientific computation), and return the output. It's a key component in large-scale distributed computing environments like the Worldwide LHC Computing Grid (WLCG).
+
+The PanDA Pilot has been used by ATLAS and other experiments for well over a decade. To meet the demands of extending PanDA beyond grids and ATLAS, the original Pilot (henceforth referred to as Pilot 1) was rewritten and Pilot 2 was born. Between 2020-2021, Python 3 support was added to Pilot 2. In late 2021, the Python 2 support was removed and work began to replace older code constructs for the more modern Python 3, the resulting Pilot 3 was created. As of 2025, the minimum supported Python version is 3.9 (to be changed to 3.12 soon).
 
 # What does the PanDA Pilot do?
 
