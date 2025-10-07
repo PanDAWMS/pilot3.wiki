@@ -1,1 +1,1 @@
-The PanDA Pilot is written in Python. As of April 2022, the Pilot 3 is Python 3.6, 3.7, 3.8 and 3.9 compliant. There is currently a problem with 3.10 in unit tests run by GitHub Actions (internal problem on GitHub side).
+The PanDA Pilot is written in Python. As of October 2025, the Pilot 3 is Python 3.9, 3.11 and 3.12 compliant (verified during a pull request). 
