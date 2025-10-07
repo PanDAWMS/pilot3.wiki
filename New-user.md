@@ -22,10 +22,11 @@ The pilot ships with a generic user plugin that serves as a reference implementa
 
 ### Directory layout (generic plugin)
 
-`
+```
 generic/
   __init__.py
   common.py
+
   container.py
   copytool_definitions.py
   cpu.py
@@ -38,7 +39,7 @@ generic/
   proxy.py
   setup.py
   utilities.py
-`
+```
 
 ### Module overview
 
@@ -47,8 +48,13 @@ generic/
   * Validate job inputs/outputs; perform sanity checks and cleanup of redundant files.
   * Inject utility commands to run before/with/after the payload (e.g., sidecar monitors).
   * Small policy/gating decisions (e.g., time floors, debug toggles).
-* `**container.py**` - Containerization logic. Everything related to running payloads in a container. _Customize if you need site-specific images, mount layouts, GPU/CPU flags, or environment preparation inside the container._:
+* `**container.py**` - Containerization logic. _Customize if you need site-specific images, mount layouts, GPU/CPU flags, or environment preparation inside the container._ Everything related to running payloads in a container:
   * Decide whether to use a container, and if so, which image/platform to select.
   * Build the full container wrapper command (mounts, env, user proxy handling, workdir, entrypoint).
   * Provide stage-in/stage-out container helpers and integration with environment setup tools (e.g., asetup/ALRB).
-
+* `**copytool_definitions.py**` - Copy tool support. _Extend if you add or tune copy tools or need alternate finalization rules/locations._ Housekeeping for data movement:
+* Helper functions used by copy tools (e.g., moving files to their final destination, path resolution).
+* `**cpu.py**` - CPU/core accounting. _Adapt if your site has special core counting rules or needs to record additional CPU metrics._ Lightweight helpers for CPU usage:
+  * Determine core counts actually used by the payload and reconcile with requested counts.
+* `**diagnose.py**` - Payload diagnostics. _Extend if you want richer pattern detection, site-specific error signatures, or tailored triage messages._ Post-run analysis utilities:
+  * Parse and interpret payload logs, extract relevant pilot log snippets, and return focused diagnostics.
