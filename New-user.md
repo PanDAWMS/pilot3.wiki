@@ -42,38 +42,38 @@ generic/
 
 ### Module overview
 
-* `**common.py**` - Payload and workflow helpers. Central helpers that the pilot calls to prepare and run the user payload. _Customize when you need to change how the payload command is assembled, what gets validated, or which auxiliary utilities run._ Typical responsibilities:
+* `common.py` - **Payload and workflow helpers**. Central helpers that the pilot calls to prepare and run the user payload. _Customize when you need to change how the payload command is assembled, what gets validated, or which auxiliary utilities run._ Typical responsibilities:
   * Build the payload command (including proxy export, transform setup, utility commands).
   * Validate job inputs/outputs; perform sanity checks and cleanup of redundant files.
   * Inject utility commands to run before/with/after the payload (e.g., sidecar monitors).
   * Small policy/gating decisions (e.g., time floors, debug toggles).
-* `**container.py**` - Containerization logic. _Customize if you need site-specific images, mount layouts, GPU/CPU flags, or environment preparation inside the container._ Everything related to running payloads in a container:
+* `container.py` - **Containerization logic**. _Customize if you need site-specific images, mount layouts, GPU/CPU flags, or environment preparation inside the container._ Everything related to running payloads in a container:
   * Decide whether to use a container, and if so, which image/platform to select.
   * Build the full container wrapper command (mounts, env, user proxy handling, workdir, entrypoint).
   * Provide stage-in/stage-out container helpers and integration with environment setup tools (e.g., asetup/ALRB).
-* `**copytool_definitions.py**` - Copy tool support. _Extend if you add or tune copy tools or need alternate finalization rules/locations._ Housekeeping for data movement:
+* `copytool_definitions.py` - **Copy tool support**. _Extend if you add or tune copy tools or need alternate finalization rules/locations._ Housekeeping for data movement:
 * Helper functions used by copy tools (e.g., moving files to their final destination, path resolution).
-* `**cpu.py**` - CPU/core accounting. _Adapt if your site has special core counting rules or needs to record additional CPU metrics._ Lightweight helpers for CPU usage:
+* `cpu.py` - **CPU/core accounting**. _Adapt if your site has special core counting rules or needs to record additional CPU metrics._ Lightweight helpers for CPU usage:
   * Determine core counts actually used by the payload and reconcile with requested counts.
-* `**diagnose.py**` - Payload diagnostics. _Extend if you want richer pattern detection, site-specific error signatures, or tailored triage messages._ Post-run analysis utilities:
+* `diagnose.py` - **Payload diagnostics**. _Extend if you want richer pattern detection, site-specific error signatures, or tailored triage messages._ Post-run analysis utilities:
   * Parse and interpret payload logs, extract relevant pilot log snippets, and return focused diagnostics.
-* `**jobdata.py**` - Job parameter processing. _Customize if you need to rewrite parameters, enforce naming schemes, or inject site defaults._ Input parameter filters and post-processing:
+* `jobdata.py` - **Job parameter processing**. _Customize if you need to rewrite parameters, enforce naming schemes, or inject site defaults._ Input parameter filters and post-processing:
   * Pre-filter job parameters before execution.
   * Post-filter after job preparation to align with site conventions or pilot expectations.
   * Provide clear failure semantics when job data is missing.
-* `**jobmetrics.py**` — Metrics emission. _Extend to add site-specific metrics or to integrate with local accounting._ Compose and return job metrics (e.g., CPU, I/O, memory) for monitoring/accounting systems.
-* `**loopingjob_definitions.py**` — Looping job policy. _Adjust thresholds or file pruning rules to match your operational policy._ Controls detection and handling of looping (runaway) jobs:
+* `jobmetrics.py` — **Metrics emission**. _Extend to add site-specific metrics or to integrate with local accounting._ Compose and return job metrics (e.g., CPU, I/O, memory) for monitoring/accounting systems.
+* `loopingjob_definitions.py` — **Looping job policy**. _Adjust thresholds or file pruning rules to match your operational policy._ Controls detection and handling of looping (runaway) jobs:
   * Decide if detection is allowed and what cleanup/removal of unwanted files to perform.
-* `**memory.py**` — Memory-use checks. _Tune for local memory enforcement rules or site alerting._ Guardrails for memory usage:
+* `memory.py` — **Memory-use checks**. _Tune for local memory enforcement rules or site alerting._ Guardrails for memory usage:
   * Decide if memory verification is enabled and how usage is measured/reported.
-* `**monitoring.py**` — Lightweight monitors. _Add site telemetry or export small heartbeat files, but keep this lightweight._ Hooks for fast/periodic monitoring tasks to run alongside the payload.
-* `**proxy.py**` — User proxy management. _Customize for local trust stores, robot proxies, or VO-specific role logic._ Everything around X.509/VOMS proxies:
+* `monitoring.py` — **Lightweight monitors**. _Add site telemetry or export small heartbeat files, but keep this lightweight._ Hooks for fast/periodic monitoring tasks to run alongside the payload.
+* `proxy.py` — **User proxy management**. _Customize for local trust stores, robot proxies, or VO-specific role logic._ Everything around X.509/VOMS proxies:
   * Verify proxy validity and attributes (e.g., VO role), retrieve/refresh proxies when needed, and expose a proxy dictionary.
-* `**setup.py**` — Environment & transform setup. _Modify if your site uses different transform distribution, mirror priorities, or alternative setup stacks._ Pre-payload setup helpers:
+* `setup.py` — **Environment & transform setup**. _Modify if your site uses different transform distribution, mirror priorities, or alternative setup stacks._ Pre-payload setup helpers:
   * Download/resolve analysis transforms, select valid base URLs, and integrate with environment tools (e.g., ALRB).
   * Determine setup timing and priorities from queue/site configuration.
-* `**utilities.py**` — Small utilities. _Extend sparingly; prefer to keep site logic inside the more focused modules above._ Miscellaneous helpers:
+* `utilities.py` — **Small utilities**. _Defines utility tools that can be run before, during of after the payload._ Miscellaneous helpers:
   * Pre-cleanup of workspace, CPU architecture probing, and other small cross-cutting helpers.
+* `__init__.py` — **Package marker**. Declares the plugin package; no user customization normally required.
 
-__init__.py — Package marker
-Declares the plugin package; no user customization normally required.
+For a more advanced implementation, see especially the ATLAS plugin.
