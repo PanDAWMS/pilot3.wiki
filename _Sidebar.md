@@ -24,6 +24,7 @@
   * [Pilot release procedure](Pilot-release-procedure)
 
 ### Developer pages
+  * [New User](New-user)
   * [Job Object](Job-object)
   * [Pilot APIs](Pilot-APIs)
   * [Exceptions](Exceptions)
