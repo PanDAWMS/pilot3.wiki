@@ -42,10 +42,13 @@ generic/
 
 ### Module overview
 
-* **common.py** - Payload and workflow helpers
-  Central helpers that the pilot calls to prepare and run the user payload. Typical responsibilities:
+* `**common.py**` - Payload and workflow helpers. Central helpers that the pilot calls to prepare and run the user payload. _Customize when you need to change how the payload command is assembled, what gets validated, or which auxiliary utilities run._ Typical responsibilities:
   * Build the payload command (including proxy export, transform setup, utility commands).
   * Validate job inputs/outputs; perform sanity checks and cleanup of redundant files.
   * Inject utility commands to run before/with/after the payload (e.g., sidecar monitors).
   * Small policy/gating decisions (e.g., time floors, debug toggles).
-  _Customize when you need to change how the payload command is assembled, what gets validated, or which auxiliary utilities run._
+* `**container.py**` - Containerization logic. Everything related to running payloads in a container. _Customize if you need site-specific images, mount layouts, GPU/CPU flags, or environment preparation inside the container._:
+  * Decide whether to use a container, and if so, which image/platform to select.
+  * Build the full container wrapper command (mounts, env, user proxy handling, workdir, entrypoint).
+  * Provide stage-in/stage-out container helpers and integration with environment setup tools (e.g., asetup/ALRB).
+
