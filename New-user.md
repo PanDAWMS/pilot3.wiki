@@ -26,7 +26,6 @@ The pilot ships with a generic user plugin that serves as a reference implementa
 generic/
   __init__.py
   common.py
-
   container.py
   copytool_definitions.py
   cpu.py
@@ -58,3 +57,23 @@ generic/
   * Determine core counts actually used by the payload and reconcile with requested counts.
 * `**diagnose.py**` - Payload diagnostics. _Extend if you want richer pattern detection, site-specific error signatures, or tailored triage messages._ Post-run analysis utilities:
   * Parse and interpret payload logs, extract relevant pilot log snippets, and return focused diagnostics.
+* `**jobdata.py**` - Job parameter processing. _Customize if you need to rewrite parameters, enforce naming schemes, or inject site defaults._ Input parameter filters and post-processing:
+  * Pre-filter job parameters before execution.
+  * Post-filter after job preparation to align with site conventions or pilot expectations.
+  * Provide clear failure semantics when job data is missing.
+* `**jobmetrics.py**` — Metrics emission. _Extend to add site-specific metrics or to integrate with local accounting._ Compose and return job metrics (e.g., CPU, I/O, memory) for monitoring/accounting systems.
+* `**loopingjob_definitions.py**` — Looping job policy. _Adjust thresholds or file pruning rules to match your operational policy._ Controls detection and handling of looping (runaway) jobs:
+  * Decide if detection is allowed and what cleanup/removal of unwanted files to perform.
+* `**memory.py**` — Memory-use checks. _Tune for local memory enforcement rules or site alerting._ Guardrails for memory usage:
+  * Decide if memory verification is enabled and how usage is measured/reported.
+* `**monitoring.py**` — Lightweight monitors. _Add site telemetry or export small heartbeat files, but keep this lightweight._ Hooks for fast/periodic monitoring tasks to run alongside the payload.
+* `**proxy.py**` — User proxy management. _Customize for local trust stores, robot proxies, or VO-specific role logic._ Everything around X.509/VOMS proxies:
+  * Verify proxy validity and attributes (e.g., VO role), retrieve/refresh proxies when needed, and expose a proxy dictionary.
+* `**setup.py**` — Environment & transform setup. _Modify if your site uses different transform distribution, mirror priorities, or alternative setup stacks._ Pre-payload setup helpers:
+  * Download/resolve analysis transforms, select valid base URLs, and integrate with environment tools (e.g., ALRB).
+  * Determine setup timing and priorities from queue/site configuration.
+* `**utilities.py**` — Small utilities. _Extend sparingly; prefer to keep site logic inside the more focused modules above._ Miscellaneous helpers:
+  * Pre-cleanup of workspace, CPU architecture probing, and other small cross-cutting helpers.
+
+__init__.py — Package marker
+Declares the plugin package; no user customization normally required.
