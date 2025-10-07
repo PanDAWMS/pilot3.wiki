@@ -77,3 +77,25 @@ generic/
 * `__init__.py` — **Package marker**. Declares the plugin package; no user customization normally required.
 
 For a more advanced implementation, see especially the ATLAS plugin.
+
+### Using the generic plugin as a starting point
+
+1. Copy the generic plugin:
+  * `cp -r pilot/users/generic pilot/users/<your_user_label>`
+2. Rename and register: The directory name becomes the user label (e.g., atlas).
+3. Launch the pilot with your label:
+  * `python pilot.py --pilot-user <your_user_label> [other options]`
+4. Customize minimally:
+  * Start with `common.py` (payload command assembly) and `container.py` (if containerized).
+  * Adjust `proxy.py` only if your VO/role handling differs.
+  * Add metrics/diagnostics in `jobmetrics.py` (not strictly needed) and `diagnose.py` as needed.
+  * Keep changes localized; avoid editing the core pilot.
+
+### Guidance and best practices
+
+1. **Keep policy local**: Put site/VO tweaks in the plugin, not the core.
+2. **Prefer composition**: Add small helpers over large rewrites; keep diffs to the generic version reviewable.
+3. **Test incrementally**: Validate common.py changes first (payload command), then container and data movement.
+4. **Log clearly**: Diagnostics in diagnose.py should point operators to actionable causes.
+
+**NOTE** Please only use late Python versions. As of October 2025, the minimum Python version that is supported is 3.9, but is likely to be moved to a later version sooner rather than later. After a pull request, we automatically run pylint, flake8 and unit tests. The code must have a minimum pylint score of 8 to pass. We currently run the tests under Python versions 3.9, 3.11 and 3.12.
