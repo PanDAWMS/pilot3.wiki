@@ -98,4 +98,10 @@ For a more advanced implementation, see especially the ATLAS plugin.
 3. **Test incrementally**: Validate common.py changes first (payload command), then container and data movement.
 4. **Log clearly**: Diagnostics in diagnose.py should point operators to actionable causes.
 
-**NOTE** Please only use late Python versions. As of October 2025, the minimum Python version that is supported is 3.9, but is likely to be moved to a later version sooner rather than later. After a pull request, we automatically run pylint, flake8 and unit tests. The code must have a minimum pylint score of 8 to pass. We currently run the tests under Python versions 3.9, 3.11 and 3.12.
+### Pull requests
+
+When a pilot version has been tested and is ready for deployment, please make a pull request to the **next** branch and not directly to **master**. The next branch is merged with other versions in development before release. Also, cron jobs are automatically creating pilot tarballs from the master branch so only well-tested next versions will be merged with the master branch to avoid unintentional releases.
+
+### Python versions 
+
+Please only use late Python versions. As of October 2025, the minimum Python version that is supported is 3.9, but is likely to be moved to a later version sooner rather than later. After a pull request, we automatically run pylint, flake8 and unit tests. The code must have a minimum pylint score of 8 to pass. We currently run the tests under Python versions 3.9, 3.11 and 3.12.
