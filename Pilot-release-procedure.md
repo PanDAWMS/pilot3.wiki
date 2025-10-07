@@ -7,8 +7,7 @@ Whenever a build of the development version of the pilot ('the dev pilot') is st
 A pilot release consists of the following steps
 1. Master branch update, which triggers the automatic build of pilot tarball on CVMFS (pilot3-VERSION_STRING.tar.gz)
 2. Tag creation ([see GitHub master branch code area](https://github.com/PanDAWMS/pilot3/tags))
-3. [Pypi update](https://pypi.org/project/panda-pilot/)
-4. Send release notes to panda-pilot-announce@cern.ch
-5. Update RC prod pilot (pilot3-rc.tar.gz), copy to PanDA servers
-6. ATLAS: When jobs are running with the new pilot version, send an update to the atlas-project-adc-operations@cern.ch and atlas-adc-adcos-automatic-notifications@cern.ch lists with all relevant code changes (explanations, motivations, related JIRA tickets, etc)
-7. ATLAS: When RC prod pilot version is stable, update PQ.ALL in CRIC
+3. Send release notes to panda-pilot-announce@cern.ch
+4. Update RC prod pilot (pilot3-rc.tar.gz), copy to PanDA servers
+5. ATLAS: When jobs are running with the new pilot version, send an update to the atlas-project-adc-operations@cern.ch and atlas-adc-adcos-automatic-notifications@cern.ch lists with all relevant code changes (explanations, motivations, related JIRA tickets, etc)
+6. ATLAS: When RC prod pilot version is stable, update PQ.ALL in CRIC
