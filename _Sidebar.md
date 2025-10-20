@@ -1,6 +1,7 @@
 ### Overview
   * [Introduction](Home)
   * [Pilot Architecture](Pilot-architecture)
+  * [Project Structure](Project-structure)
   * [Pilot Workflows](Pilot-workflows)
     * [Standard Workflow](Standard-workflow)
     * [HPC Workflow](HPC-workflow)
