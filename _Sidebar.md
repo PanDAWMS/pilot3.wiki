@@ -7,20 +7,14 @@
     * [HPC Workflow](HPC-workflow)
   * [Event service](Event-service)
   * [Metadata](Metadata)
-  * [Direct Access](Direct-access)
   * [Signal Handling](Signal-handling)
   * [Error Codes](Error-codes)
   * [Containers](Containers)
   * [Special Algorithms](Special-Algorithms-and-Functionalities)
-  * Configuration
-    * [Environment variables](Pilot-env)
-    * [Input options](Pilot-options)
-    * [Configuration file](Pilot-configuration)
-    * [Debug mode](Debug-mode)
-    * [Dev pilot](Dev-pilot)
-    * [Rucio client](Rucio-client)
   * [Timing Measurements](Timing-measurements)
+  * [Data Transfers](Data-transfers)
   * [Copy Tools](Copy-tools)
+  * [Direct Access](Direct-access)
   * [Fallback Mechanism in Unified PanDA Queues](Fallback-Mechanism-in-Unified-PanDA-Queues)
   * [Pilot release procedure](Pilot-release-procedure)
 
@@ -36,6 +30,13 @@
   * [Utility Commands](Utility-commands)
   * [Internal Threads](Internal-threads)
   * [Real-Time Logging](Real-time-logging)
+  * Configuration
+    * [Environment variables](Pilot-env)
+    * [Input options](Pilot-options)
+    * [Configuration file](Pilot-configuration)
+    * [Debug mode](Debug-mode)
+    * [Dev pilot](Dev-pilot)
+    * [Rucio client](Rucio-client)
 
 ### Related links
   * [More Information](More-information)
