@@ -16,6 +16,7 @@
   * [Copy Tools](Copy-tools)
   * [Direct Access](Direct-access)
   * [Fallback Mechanism in Unified PanDA Queues](Fallback-Mechanism-in-Unified-PanDA-Queues)
+  * [Memory Monitoring](Memory-monitoring)
   * [Pilot release procedure](Pilot-release-procedure)
 
 ### Developer pages
