@@ -3,19 +3,26 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | Error code | Acronym                        | Meaning                      | Notes                                                         |
 +============+================================+==============================+===============================================================+
-| 1008       | GENERALERROR                   | General pilot error,         |                                                               |
-|            |                                | consult batch log            |                                                               |
+| 1008       | GENERALERROR                   | General pilot error,         | Catch-all error set when no more specific code applies. Also  |
+|            |                                | consult batch log            | set by the proxy validation code (proxy.py) when             |
+|            |                                |                              | grid-proxy-info or voms-proxy-info return an unexpected error.|
+|            |                                |                              | Maps to wrapper exit code 65.                                 |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1098       | NOLOCALSPACE                   | Not enough local space       | Error code is set e.g. by job monitoring,                     |
 |            |                                |                              | also if copytool command fails (if "No space                  |
 |            |                                |                              | left on device" is found in command output)                   |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1099       | STAGEINFAILED                  | Failed to stage-in file      |                                                               |
+| 1099       | STAGEINFAILED                  | Failed to stage-in file      | Set by the data layer (api/data.py, control/data.py) and      |
+|            |                                |                              | individual copytools (rucio, mv, lsm) when a file transfer    |
+|            |                                |                              | into the work directory fails and no more specific error code |
+|            |                                |                              | (e.g. STAGEINTIMEOUT, REPLICANOTFOUND) applies. Also the      |
+|            |                                |                              | error code of the StageInFailure exception class.             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1100       | REPLICANOTFOUND                | The rucio API function       |                                                               |
-|            |                                | list_replicas() did not      |                                                               |
-|            |                                | return any replicas. Check   |                                                               |
-|            |                                | log for details.             |                                                               |
+| 1100       | REPLICANOTFOUND                | The rucio API function       | Defined and present in error messages but not currently       |
+|            |                                | list_replicas() did not      | assigned anywhere in the Pilot 3 source. It appears to be a  |
+|            |                                | return any replicas. Check   | legacy code inherited from Pilot 1 and reserved for future    |
+|            |                                | log for details.             | use. The nearest active equivalents are NOREPLICAS (1326) and |
+|            |                                |                              | RUCIOLISTREPLICASFAILED (1322).                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1103       | NOSUCHFILE                     | No such file or directory    | Error thrown by open_file() function. Also set if copytool    |
 |            |                                |                              | fails and "No such file or directory" is found in output      |
@@ -27,39 +34,61 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1106       | STDOUTTOOBIG                   | Payload log or stdout file   | Set if stdout exceeds maximum allowed limit of 2 GB, set in   |
 |            |                                | too big                      | the Pilot's default config file                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1110       | SETUPFAILURE                   | Failed during payload setup  |                                                               |
+| 1110       | SETUPFAILURE                   | Failed during payload setup  | Set if the string "General payload setup verification error"  |
+|            |                                |                              | is found in the transform stderr                              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1115       | NFSSQLITE                      | NFS SQLite locking problems  | Pilot identifies this error by doing a grep on the strings    |
 |            |                                |                              | "prepare 5 database is locked" and "Error SQLiteStatement" in |
 |            |                                |                              | in the payload stdout                                         |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1116       | QUEUEDATA                      | Pilot could not download     |                                                               |
-|            |                                | queuedata                    |                                                               |
+| 1116       | QUEUEDATA                      | Pilot could not download     | Raised as a PilotException from info/extinfo.py when the      |
+|            |                                | queuedata                    | queue name is not specified, or when the server response      |
+|            |                                |                              | contains an error. Also the error code of the QueuedataFailure|
+|            |                                |                              | exception class. Maps to wrapper exit code 71.                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1117       | QUEUEDATANOTOK                 | Pilot found non-valid        |                                                               |
-|            |                                | queuedata                    |                                                               |
+| 1117       | QUEUEDATANOTOK                 | Pilot found non-valid        | Raised when downloaded queuedata fails internal validation.   |
+|            |                                | queuedata                    | Also the error code of the QueuedataNotOK exception class.    |
+|            |                                |                              | Maps to wrapper exit code 72. Note: the source comments mark  |
+|            |                                |                              | this as "not implemented yet, error code added".              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1124       | OUTPUTFILETOOLARGE             | Output file too large        |                                                               |
+| 1124       | OUTPUTFILETOOLARGE             | Output file too large        | Set before stage-out if an output file exceeds the maximum    |
+|            |                                |                              | allowed size (defined in the Pilot config or schedconfig)     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1133       | NOSTORAGE                      | Fetching default storage     |                                                               |
-|            |                                | failed: no activity related  |                                                               |
-|            |                                | storage defined              |                                                               |
+| 1133       | NOSTORAGE                      | Fetching default storage     | Raised as a PilotException from api/data.py when no DDM       |
+|            |                                | failed: no activity related  | endpoint can be resolved for the required activity            |
+|            |                                | storage defined              | (states: NO_ASTORAGES_DEFINED, NO_OUTPUTSTORAGE_DEFINED).     |
+|            |                                |                              | Also raised in the Event Service executor when failover       |
+|            |                                |                              | storage is exhausted.                                         |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1137       | STAGEOUTFAILED                 | Failed to stage-out file     |                                                               |
+| 1137       | STAGEOUTFAILED                 | Failed to stage-out file     | Set by control/data.py and individual copytools (gs, mv, lsm, |
+|            |                                |                              | s3, rucio) when a file transfer out of the work directory     |
+|            |                                |                              | fails and no more specific code applies. Also the error code  |
+|            |                                |                              | of the StageOutFailure exception class.                       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1141       | PUTMD5MISMATCH                 | md5sum mismatch on output    | Error acronym should be renamed                               |
-|            |                                | file                         |                                                               |
+| 1141       | PUTMD5MISMATCH                 | md5sum mismatch on output    | Set in copytool/rucio.py and copytool/common.py when the md5  |
+|            |                                | file                         | checksum of a staged-out file does not match the catalog      |
+|            |                                |                              | value. When the checksum type is adler32, PUTADMISMATCH (1172)|
+|            |                                |                              | is used instead. Error acronym should be renamed.             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1143       | CHMODTRF                       | Failed to chmod trf          | After downloading a trf, the pilot tries to do a chmod 0755 on|
-|            |                                |                              | it. If this fails, the pilot will set this error              |
+| 1143       | CHMODTRF                       | Failed to chmod trf          | Returned by get_setup_command() in all user setup modules     |
+|            |                                |                              | (atlas, epic, rubin, ska, darkside, sphenix, generic) when    |
+|            |                                |                              | chmod 0755 on the downloaded transform binary fails.          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1144       | PANDAKILL                      | This job was killed by panda |                                                               |
-|            |                                | server                       |                                                               |
+| 1144       | PANDAKILL                      | This job was killed by panda | Set when the server responds with 'tobekilled' during a state |
+|            |                                | server                       | update, when a 'kill' or 'softkill' debug command is received,|
+|            |                                |                              | or when job_monitor detects abort_job without an OS-level kill|
+|            |                                |                              | signal. Also set if gdb successfully produced a core dump as  |
+|            |                                |                              | requested by the server.                                      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1145       | GETMD5MISMATCH                 | md5sum mismatch on input file| Error acronym should be renamed                               |
+| 1145       | GETMD5MISMATCH                 | md5sum mismatch on input file| Set in copytool/common.py when an md5 checksum mismatch is    |
+|            |                                |                              | detected on a staged-in file. When the checksum type is       |
+|            |                                |                              | adler32, GETADMISMATCH (1171) is used instead. Error acronym  |
+|            |                                |                              | should be renamed.                                            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1149       | TRFDOWNLOADFAILURE             | Transform could not be       |                                                               |
-|            |                                | downloaded                   |                                                               |
+| 1149       | TRFDOWNLOADFAILURE             | Transform could not be       | Returned by get_setup_command() in all user setup modules     |
+|            |                                | downloaded                   | (atlas, epic, rubin, ska, darkside, sphenix, generic) when    |
+|            |                                |                              | the HTTP(S) download of the transform executable fails (e.g.  |
+|            |                                |                              | curl or wget exits non-zero).                                 |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1150       | LOOPINGJOB                     | Looping job killed by pilot  | The pilot will kill the payload (or stop stage-in/out) if     |
 |            |                                |                              | there is no activity (i.e. files touched in the work directory|
@@ -70,41 +99,65 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | using the maxCPUCount variable)                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1151       | STAGEINTIMEOUT                 | File transfer timed out      | Currently only identified for rucio file transfer (unless     |
-|            |                                | during stage-in              | "Operation timed out" is in stderr)                           |
+|            |                                | during stage-in              | "Operation timed out" is in stderr). Called GETTIMEOUT in     |
+|            |                                |                              | Pilot 1.                                                      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1152       | STAGEOUTTIMEOUT                | File transfer timed out      | Currently only identified for rucio file transfer (unless     |
-|            |                                | during stage-out             | "Operation timed out" is in stderr)                           |
+|            |                                | during stage-out             | "Operation timed out" is in stderr). Called PUTTIMEOUT in     |
+|            |                                |                              | Pilot 1.                                                      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1163       | NOPROXY                        | Grid proxy not valid         | Set if grid-proxy-info fails or if "Could not establish       |
-|            |                                |                              | context" is found in copytool command output                  |
+| 1163       | NOPROXY                        | Grid proxy not valid         | Raised by the NoGridProxy exception class. Set in             |
+|            |                                |                              | copytool/common.py when "Could not establish context" is found|
+|            |                                |                              | in copytool output, and in atlas/proxy.py when grid-proxy-info|
+|            |                                |                              | fails or returns a short-lived proxy. Maps to wrapper exit    |
+|            |                                |                              | code 68.                                                      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1165       | MISSINGOUTPUTFILE              | Local output file is missing |                                                               |
+| 1165       | MISSINGOUTPUTFILE              | Local output file is missing | Set in atlas/common.py when a file listed in the job report   |
+|            |                                |                              | cannot be found in the work directory after payload execution.|
+|            |                                |                              | Also raised as a PilotException from api/data.py (state       |
+|            |                                |                              | FILE_INFO_FAIL) when output file metadata cannot be resolved. |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1168       | SIZETOOLARGE                   | Total file size too large    | Before stage-in, the pilot verifies that the sum of the input |
 |            |                                |                              | file sizes does not exceed maxwdir (set in schedconfig or in  |
 |            |                                |                              | pilot config file). Any files that are to be accessed         |
 |            |                                |                              | directly/remotely are excluded                                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1171       | GETADMISMATCH                  | adler32 mismatch on input    | Error acronym should be renamed                               |
-|            |                                | file                         |                                                               |
+| 1171       | GETADMISMATCH                  | adler32 mismatch on input    | Set in copytool/common.py when adler32 verification fails on  |
+|            |                                | file                         | a staged-in file ("failed xrdadler32" or "does not match the  |
+|            |                                |                              | checksum" with 'adler32' present in the output). When the     |
+|            |                                |                              | checksum type is md5, GETMD5MISMATCH (1145) is used instead.  |
+|            |                                |                              | Error acronym should be renamed.                              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1172       | PUTADMISMATCH                  | adler32 mismatch on output   | Error acronym should be renamed                               |
-|            |                                | file                         |                                                               |
+| 1172       | PUTADMISMATCH                  | adler32 mismatch on output   | Set in copytool/rucio.py and copytool/common.py when the      |
+|            |                                | file                         | adler32 checksum of a staged-out file does not match the      |
+|            |                                |                              | catalog value. When the checksum type is md5, PUTMD5MISMATCH  |
+|            |                                |                              | (1141) is used instead. Error acronym should be renamed.      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1177       | NOVOMSPROXY                    | Voms proxy not valid         | Set if arcproxy fails                                         |
+| 1177       | NOVOMSPROXY                    | Voms proxy not valid         | Raised by the NoVomsProxy exception class. Set when arcproxy  |
+|            |                                |                              | exits non-zero in any user proxy module (atlas, epic, rubin,  |
+|            |                                |                              | etc.). For shared-library failures, ARCPROXYLIBFAILURE (1381) |
+|            |                                |                              | is used instead.                                              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1180       | GETGLOBUSSYSERR                | Globus system error during   | Pilot identifies this error if "globes_xio:" is found in      |
-|            |                                | stage-in                     | command output                                                |
+| 1180       | GETGLOBUSSYSERR                | Globus system error during   | Detected in copytool/common.py when the string "globus_xio:"  |
+|            |                                | stage-in                     | is found in copytool command output during stage-in. Note:    |
+|            |                                |                              | the wiki previously contained a typo ("globes_xio").          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1181       | PUTGLOBUSSYSERR                | Globus system error during   | Pilot identifies this error if "globes_xio:" is found in      |
-|            |                                | stage-out                    | command output                                                |
+| 1181       | PUTGLOBUSSYSERR                | Globus system error during   | Detected in copytool/common.py when the string "globus_xio:"  |
+|            |                                | stage-out                    | is found in copytool command output during stage-out. The     |
+|            |                                |                              | detection logic is shared with GETGLOBUSSYSERR (1180);        |
+|            |                                |                              | stage direction determines which code is assigned.            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1186       | NOSOFTWAREDIR                  | Software directory does not  |                                                               |
-|            |                                | exist                        |                                                               |
+| 1186       | NOSOFTWAREDIR                  | Software directory does not  | Raised as a NoSoftwareDir exception from all user setup       |
+|            |                                | exist                        | modules (atlas, epic, rubin, ska, darkside, sphenix, generic) |
+|            |                                |                              | when the application directory (appdir) does not exist on the |
+|            |                                |                              | worker node at setup time. Maps to wrapper exit code 73.      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1187       | NOPAYLOADMETADATA              | Payload metadata does not    | This error can happen due to previous uncaught error, leading |
-|            |                                | exist                        | to missing metadata, i.e. the error label can be misleading   |
-|            |                                |                              | (when discovered, pilot is usually patched)                   |
+| 1187       | NOPAYLOADMETADATA              | Payload metadata does not    | Set when job report metadata is absent after payload          |
+|            |                                | exist                        | execution. In atlas/diagnose.py, if this is the only error    |
+|            |                                |                              | and the transform exit code is non-zero, the pilot attempts   |
+|            |                                |                              | further diagnosis to find the real cause — so this code often |
+|            |                                |                              | indicates a preceding uncaught error rather than a genuine    |
+|            |                                |                              | missing metadata condition.                                   |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1190       | LFNTOOLONG                     | LFN too long (exceeding limit| When validating a job definition, before executing the        |
 |            |                                | of 255 characters)           | payload, the Pilot makes sure that no output file has an LFN  |
@@ -115,26 +168,41 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | that the size of the file is not zero (which will not be      |
 |            |                                |                              | accepted by any storage system)                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1199       | MKDIR                          | Failed to create local       |                                                               |
-|            |                                | directory                    |                                                               |
+| 1199       | MKDIR                          | Failed to create local       | Also set if "cannot create directory" is found in transform   |
+|            |                                | directory                    | stderr (via resolve_transform_error()). Also the error code   |
+|            |                                |                              | of the MkdirFailure exception class.                          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1200       | KILLSIGNAL                     | Job terminated by unknown    |                                                               |
-|            |                                | kill signal                  |                                                               |
+| 1200       | KILLSIGNAL                     | Job terminated by unknown    | Catch-all for kill signals that do not map to a more specific |
+|            |                                | kill signal                  | signal error code (1201–1207). Maps to wrapper exit code 137. |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1201       | SIGTERM                        | Job killed by signal: SIGTERM|                                                               |
+| 1201       | SIGTERM                        | Job killed by signal: SIGTERM| Maps to wrapper exit code 143 (128+15). On Kubernetes         |
+|            |                                |                              | resources, SIGTERM caused by node preemption is reported as   |
+|            |                                |                              | PREEMPTION (1379) instead.                                    |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1202       | SIGQUIT                        | Job killed by signal: SIGQUIT|                                                               |
+| 1202       | SIGQUIT                        | Job killed by signal: SIGQUIT| Registered in the pilot's signal handler. Typically sent by   |
+|            |                                |                              | the terminal or batch system to request a core dump before    |
+|            |                                |                              | terminating the process.                                      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1203       | SIGSEGV                        | Job killed by signal: SIGSEGV|                                                               |
+| 1203       | SIGSEGV                        | Job killed by signal: SIGSEGV| Registered in the pilot's signal handler. When received at   |
+|            |                                |                              | the pilot process level it indicates a segmentation fault in  |
+|            |                                |                              | the pilot itself. Contrast with PAYLOADSIGSEGV (1328), which  |
+|            |                                |                              | is extracted from the payload job report.                     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1204       | SIGXCPU                        | Job killed by signal: SIGXCPU|                                                               |
+| 1204       | SIGXCPU                        | Job killed by signal: SIGXCPU| Typically raised by the batch system when a job exceeds its   |
+|            |                                |                              | CPU time limit                                                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1205       | USERKILL                       | Job killed by user           | Reserved error code for user defined kill instructions.       |
 |            |                                |                              | Currently not implemented                                     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1206       | SIGBUS                         | Job killed by signal: SIGBUS |                                                               |
+| 1206       | SIGBUS                         | Job killed by signal: SIGBUS | Typically indicates a bus error (misaligned memory access or  |
+|            |                                |                              | hardware fault)                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1207       | SIGUSR1                        | Job killed by signal: SIGUSR1|                                                               |
+| 1207       | SIGUSR1                        | Job killed by signal: SIGUSR1| User-defined signal 1; used by some batch systems to request  |
+|            |                                |                              | graceful job termination before walltime is reached           |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1208       | SIGINT                         | Job killed by signal: SIGINT | Maps to wrapper exit code 130 (128+2). Registered as a        |
+|            |                                |                              | catchable signal alongside SIGTERM, SIGQUIT, SIGSEGV,         |
+|            |                                |                              | SIGXCPU, SIGUSR1 and SIGBUS in the pilot's signal handler.    |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1211       | MISSINGINSTALLATION            | Missing installation         | Assigned error code if the payload fails to execute the       |
 |            |                                |                              | transform                                                     |
@@ -144,52 +212,70 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | "St9bad_alloc", "std::bad_alloc" in the stdout                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1213       | REACHEDMAXTIME                 | Reached batch system time    | Pilot aborts automatically when 10 minutes remain of the      |
-|            |                                | limit                        | maximum allowed running time, as set by 1) schedconfig,maxtime|
-|            |                                |                              | or 2) Pilot option -l <maxtime> (both values are in seconds)  |
+|            |                                | limit                        | maximum allowed running time, as set by 1) schedconfig.maxtime|
+|            |                                |                              | or 2) Pilot option -l <maxtime> (both values are in seconds). |
+|            |                                |                              | Maps to wrapper exit code 81.                                 |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1220       | UNKNOWNPAYLOADFAILURE          | Job failed due to unknown    |                                                               |
-|            |                                | reason (consult log file)    |                                                               |
+| 1220       | UNKNOWNPAYLOADFAILURE          | Job failed due to unknown    | Fallback code set when the payload exits non-zero but no      |
+|            |                                | reason (consult log file)    | specific error pattern is matched in stdout/stderr and no     |
+|            |                                |                              | recognised error is found in the job report error list.       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1221       | FILEEXISTS                     | File already exists          | Error code is set if "File exists", "SRM_FILE_BUSY" or "file  |       
+| 1221       | FILEEXISTS                     | File already exists          | Error code is set if "File exists", "SRM_FILE_BUSY" or "file  |
 |            |                                |                              | already exists" is found in copytool command output           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1223       | BADALLOC                       | Transform failed due to      | Assigned error code if the pilot finds "badalloc" among the   |
 |            |                                | bad_alloc                    | job report errors                                             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1224       | ESRECOVERABLE                  | Event service: recoverable   |                                                               |
-|            |                                | error                        |                                                               |
+| 1224       | ESRECOVERABLE                  | Event service: recoverable   | Used in Event Service / Jumbo Jobs mode. Signals that the     |
+|            |                                | error                        | current event range can be retried                            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1228       | ESFATAL                        | Event service: fatal error   |                                                               |
+| 1228       | ESFATAL                        | Event service: fatal error   | Used in Event Service / Jumbo Jobs mode. Signals an           |
+|            |                                |                              | unrecoverable error that should not be retried                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1234       | EXECUTEDCLONEJOB               | Clone job is already executed|                                                               |
+| 1234       | EXECUTEDCLONEJOB               | Clone job is already executed| Set when the pilot detects that a clone of the current job    |
+|            |                                |                              | has already completed successfully elsewhere, preventing      |
+|            |                                |                              | duplicate output                                              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1235       | PAYLOADEXCEEDMAXMEM            | Payload exceeded maximum     |                                                               |
-|            |                                | memory                       |                                                               |
+| 1235       | PAYLOADEXCEEDMAXMEM            | Payload exceeded maximum     | Set when the memory monitor (prmon) reports that the payload  |
+|            |                                | memory                       | exceeded the maximum allowed memory as defined by the job     |
+|            |                                |                              | definition (maxRSS)                                           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1236       | KILLEDBYSERVER                 | Killed by server             | This error is not set by the pilot. It is currently only set  |
-|            |                                |                              | by Harvester                                                  |
+| 1236       | FAILEDBYSERVER                 | Failed by server             | This error is not set by the pilot. It is currently only set  |
+|            |                                |                              | by Harvester. Note: the acronym in the source is              |
+|            |                                |                              | FAILEDBYSERVER (not KILLEDBYSERVER as in Pilot 1)             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1238       | ESNOEVENTS                     | Event service: no events     |                                                               |
+| 1238       | ESNOEVENTS                     | Event service: no events     | Used in Event Service / Jumbo Jobs mode. Set when the server  |
+|            |                                |                              | has no more event ranges to assign to this pilot              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1240       | MESSAGEHANDLINGFAILURE         | Failed to handle message from|                                                               |
-|            |                                | payload                      |                                                               |
+| 1240       | MESSAGEHANDLINGFAILURE         | Failed to handle message from| Set when the pilot fails to parse or act on a message         |
+|            |                                | payload                      | received from the payload process (e.g. malformed event       |
+|            |                                |                              | service status message)                                       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1242       | CHKSUMNOTSUP                   | Query checksum is not        | The error code is set if Pilot finds "query chksum is not     |
 |            |                                | supported                    | supported" or "Unable to checksum" in command output          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1244       | NORELEASEFOUND                 | No release candidates found  |                                                               |
+| 1244       | NORELEASEFOUND                 | No release candidates found  | Set in atlas/resource/grid.py when the asetup/lsetup output   |
+|            |                                |                              | contains the string "No release candidates found", indicating |
+|            |                                |                              | the requested ATLAS software release is not installed at the  |
+|            |                                |                              | site.                                                         |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1246       | NOUSERTARBALL                  | User tarball could not be    |                                                               |
-|            |                                | downloaded from PanDA server |                                                               |
+| 1246       | NOUSERTARBALL                  | User tarball could not be    | Set via set_error_nousertarball() in atlas/diagnose.py when   |
+|            |                                | downloaded from PanDA server | payload exit code 146 is detected, indicating the user code   |
+|            |                                |                              | tarball could not be downloaded. The tarball URL is extracted |
+|            |                                |                              | from the tail of payload stdout and included in diagnostics.  |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1247       | BADXML                         | Badly formed XML             | Parsing of metadata failed most likely due to presence of     |
-|            |                                |                              | illegal character                                             |
+| 1247       | BADXML                         | Badly formed XML             | Raised as a BadXML exception from atlas/diagnose.py when the  |
+|            |                                |                              | job report XML metadata file exists but cannot be parsed,     |
+|            |                                |                              | typically due to an illegal character in the output.          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1300       | NOTIMPLEMENTED                 | The class or function is not |                                                               |
-|            |                                | implemented                  |                                                               |
+| 1300       | NOTIMPLEMENTED                 | The class or function is not | Error code of the NotImplemented exception class. Used as a   |
+|            |                                | implemented                  | placeholder for abstract methods in base classes that have    |
+|            |                                |                              | not yet been implemented in a concrete subclass.              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1301       | UNKNOWNEXCEPTION               | An unknown pilot exception   |                                                               |
-|            |                                | has occurred                 |                                                               |
+| 1301       | UNKNOWNEXCEPTION               | An unknown pilot exception   | Default error code of the PilotException base class and the   |
+|            |                                | has occurred                 | UnknownException subclass. Also raised from util/workernode.py|
+|            |                                |                              | when unexpected OS-level errors occur during worker node      |
+|            |                                |                              | probing. Maps to wrapper exit code 70.                        |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1302       | CONVERSIONFAILURE              | Failed to convert object data| E.g. if a JSON dictionary can't be converted from unicode to  |
 |            |                                |                              | utf-8                                                         |
@@ -197,19 +283,21 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1303       | FILEHANDLINGFAILURE            | Failed during file handling  | E.g. if a file can't be opened or a dictionary can't be loaded|
 |            |                                |                              | from file                                                     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1305       | PAYLOADEXECUTIONFAILURE        | Failed to execute payload    |                                                               |
+| 1305       | PAYLOADEXECUTIONFAILURE        | Failed to execute payload    | Set when the transform returns a non-zero exit code that does |
+|            |                                |                              | not map to a more specific error. Also the fallback code in   |
+|            |                                |                              | resolve_transform_error() for unrecognised non-zero exits     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1306       | SINGULARITYGENERALFAILURE      | Singularity: general failure | Site issue; set if the Pilot finds "Operation not permitted"  |
-|            |                                |                              | in stderr                                                     |
+| 1306       | SINGULARITYGENERALFAILURE      | Singularity/Apptainer:       | Site issue; set if the Pilot finds "Operation not permitted"  |
+|            |                                | general failure              | in stderr                                                     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1307       | SINGULARITYNOLOOPDEVICES       | Singularity: No more         | Site issue; set if Pilot finds "No more available loop        |
-|            |                                | available loop devices       | devices" in stderr                                            |
+| 1307       | SINGULARITYNOLOOPDEVICES       | Singularity/Apptainer: No    | Site issue; set if Pilot finds "No more available loop        |
+|            |                                | more available loop devices  | devices" in stderr                                            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1308       | SINGULARITYBINDPOINTFAILURE    | Singularity: Not mounting    | Site issue; set if the Pilot finds "Not mounting requested    |
-|            |                                | requested bind point         | bind point" in stderr                                         |
+| 1308       | SINGULARITYBINDPOINTFAILURE    | Singularity/Apptainer: Not   | Site issue; set if the Pilot finds "Not mounting requested    |
+|            |                                | mounting requested bind point| bind point" in stderr                                         |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1309       | SINGULARITYIMAGEMOUNTFAILURE   | Singularity: Failed to mount | Site issue; set if the Pilot finds "Failed to mount image"    |
-|            |                                | image                        | in stderr                                                     |
+| 1309       | SINGULARITYIMAGEMOUNTFAILURE   | Singularity/Apptainer: Failed| Site issue; set if the Pilot finds "Failed to mount image" or |
+|            |                                | to mount image               | "error: while mounting" in stderr                             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1310       | PAYLOADEXECUTIONEXCEPTION      | Exception caught during      | Internal pilot problem                                        |
 |            |                                | payload execution            |                                                               |
@@ -224,23 +312,28 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | NotSameLength, which is thrown if input data are not of same  |
 |            |                                |                              | length in a fit                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1313       | NOSTORAGEPROTOCOL              | No protocol defined for      |                                                               |
-|            |                                | storage endpoint             |                                                               |
+| 1313       | NOSTORAGEPROTOCOL              | No protocol defined for      | Set when building a storage endpoint SURL and no transfer     |
+|            |                                | storage endpoint             | protocol (e.g. srm, gsiftp, davs) is defined for that endpoint|
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1314       | UNKNOWNCHECKSUMTYPE            | Unknown checksum type        |                                                               |
+| 1314       | UNKNOWNCHECKSUMTYPE            | Unknown checksum type        | Set when the pilot encounters a checksum type that is not     |
+|            |                                |                              | adler32 or md5                                                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1315       | UNKNOWNTRFFAILURE              | Unknown TRF failure          |                                                               |
+| 1315       | UNKNOWNTRFFAILURE              | Unknown transform failure    | Set for transform exit code 251, -1, or any other exit code   |
+|            |                                |                              | that cannot be mapped to a more specific error                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1316       | RUCIOSERVICEUNAVAILABLE        | Rucio: Service unavailable   | Set if corresponding Rucio error details (reg.exp. or         |
 |            |                                |                              | "service_unavailable") are found in copytool command output   |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1317       | EXCEEDEDMAXWAITTIME            | Exceeded maximum waiting time| Internally used exception.error code. Exception thrown by     | 
+| 1317       | EXCEEDEDMAXWAITTIME            | Exceeded maximum waiting time| Internally used exception/error code. Exception thrown by     |
 |            |                                |                              | pilot monitoring when abort_job wait time has been exceeded   |
 |            |                                |                              | (and when other threads have not finished cleaning up on      |
 |            |                                |                              | time). abort_job is set when pilot has received a kill signal |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1318       | COMMUNICATIONFAILURE           | Failed to communicate with   |                                                               |
-|            |                                | server                       |                                                               |
+| 1318       | COMMUNICATIONFAILURE           | Failed to communicate with   | Set in control/job.py when the pilot fails to report job state|
+|            |                                | server                       | to the PanDA server (e.g. in pod/stager mode when send_state()|
+|            |                                |                              | returns False). Also used throughout the Event Service        |
+|            |                                |                              | communication manager for PanDA server contact failures.      |
+|            |                                |                              | Maps to wrapper exit code 79.                                 |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1319       | INTERNALPILOTPROBLEM           | An internal Pilot problem has| Error code used for internal debugging. A more precise error  |
 |            |                                | occurred (consult Pilot log) | message should be written to the log                          |
@@ -248,11 +341,11 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1320       | LOGFILECREATIONFAILURE         | Failed during creation of log| In case tarfile.open() or the archive.add() fails, the pilot  |
 |            |                                | file                         | will set this error code                                      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1321       | RUCIOLOCATIONFAILED            | Failed to get client location|                                                               |
-|            |                                | for Rucio                    |                                                               |
+| 1321       | RUCIOLOCATIONFAILED            | Failed to get client location| Set when the pilot cannot determine the correct Rucio client  |
+|            |                                | for Rucio                    | location (e.g. during RSE endpoint resolution)                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1322       | RUCIOLISTREPLICASFAILED        | Failed to get replicas from  |                                                               |
-|            |                                | Rucio                        |                                                               |
+| 1322       | RUCIOLISTREPLICASFAILED        | Failed to get replicas from  | Set when the Rucio list_replicas() call raises an exception   |
+|            |                                | Rucio                        | (as opposed to returning an empty result, which is 1100)      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1323       | UNKNOWNCOPYTOOL                | Unknown copy tool            | Set if the requested copy tool has no implementation          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
@@ -282,58 +375,77 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1330       | JSONRETRIEVALTIMEOUT           | JSON retrieval timed out     | Error is assigned if the pilot fails to download JSON         |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1331       | MISSINGINPUTFILE               | Input file is missing in     |                                                               |
-|            |                                | storage element              |                                                               |
+| 1331       | MISSINGINPUTFILE               | Input file is missing in     | Detected in copytool/common.py when "No such file or          |
+|            |                                | storage element              | directory" is found in copytool output during stage-in. Means |
+|            |                                |                              | the file is absent from the storage element rather than being |
+|            |                                |                              | a local path error. Maps to wrapper exit code 77.             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1332       | BLACKHOLE                      | Black hole detected in file  | This error is assigned if a pilot module goes missing.        |
 |            |                                | system (consult Pilot log)   | Typically this would mean that it cannot be imported          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1333       | NOREMOTESPACE                  | No space left on device      |                                                               |
+| 1333       | NOREMOTESPACE                  | No space left on device      | Set during stage-out when the remote storage element reports  |
+|            |                                |                              | that it has no space remaining                                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1334       | SETUPFATAL                     | Setup failed with a          |                                                               |
-|            |                                | fatal exception (consult     |                                                               |
-|            |                                | payload log)                 |                                                               |
+| 1334       | SETUPFATAL                     | Setup failed with a          | Set in atlas/diagnose.py when the string                      |
+|            |                                | fatal exception (consult     | "AtlasSetup(FATAL): Fatal exception" is found in the tail of  |
+|            |                                | payload log)                 | payload stdout. Distinct from SETUPFAILURE (1110), which is   |
+|            |                                |                              | triggered by a transform stderr pattern; this code indicates  |
+|            |                                |                              | an unhandled exception inside AtlasSetup itself.              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1335       | MISSINGUSERCODE                | User code not available on   | Error occurs when user tarball has been deleted from the      |
 |            |                                | PanDA server (resubmit task  | server and the pilot tries to download it. User must resubmit |
 |            |                                | with --useNewCode)           | task with prun/pathena option --useNewCode                    |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1336       | JOBALREADYRUNNING              | Job is already running       |                                                               |
-|            |                                | elsewhere                    |                                                               |
+| 1336       | JOBALREADYRUNNING              | Job is already running       | Error code of the JobAlreadyRunning exception class, defined  |
+|            |                                | elsewhere                    | for the case where a clone of the current job is detected as  |
+|            |                                |                              | already executing elsewhere. Not currently raised anywhere in |
+|            |                                |                              | Pilot 3 — reserved for future use.                            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1337       | BADMEMORYMONITORJSON           | Memory monitor produced bad  | Failure to parse JSON file from Memory monitor                |
 |            |                                | output                       |                                                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1338       | STAGEINAUTHENTICATIONFAILURE   | Authentication failure during|                                                               |
-|            |                                | stage-in                     |                                                               |
+| 1338       | STAGEINAUTHENTICATIONFAILURE   | Authentication failure during| Set in api/data.py when "Cannot authenticate" is found in the |
+|            |                                | stage-in                     | caught exception string from a failed stage-in attempt.       |
+|            |                                |                              | The same detection path sets STAGEOUTAUTHENTICATIONFAILURE    |
+|            |                                |                              | (1383) for stage-out. Typically indicates an expired or       |
+|            |                                |                              | invalid token or certificate at transfer time.                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1339       | DBRELEASEFAILURE               | Local DBRelease handling     |                                                               |
-|            |                                | failed (consult Pilot log)   |                                                               |
+| 1339       | DBRELEASEFAILURE               | Local DBRelease handling     | Set when the pilot fails to set up a local DBRelease tarball  |
+|            |                                | failed (consult Pilot log)   | that is required by the job (e.g. for conditions data access) |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1340       | SINGULARITYNEWUSERNAMESPACE    | Singularity: Failed invoking |                                                               |
-|            |                                | the NEWUSER namespace runtime|                                                               |
+| 1340       | SINGULARITYNEWUSERNAMESPACE    | Singularity/Apptainer: Failed| Site issue; set if Pilot finds "Failed invoking the NEWUSER   |
+|            |                                | invoking the NEWUSER         | namespace runtime" in stderr. Indicates the kernel on the     |
+|            |                                | namespace runtime            | worker node does not support user namespaces                  |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1341       | BADQUEUECONFIGURATION          | Bad queue configuration      |                                                               |
-|            |                                | detected                     |                                                               |
+| 1341       | BADQUEUECONFIGURATION          | Bad queue configuration      | Set when mandatory queue configuration fields (e.g.           |
+|            |                                | detected                     | container_type in CRIC) are missing or inconsistent, causing  |
+|            |                                |                              | the pilot to be unable to run the job                         |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1342       | MIDDLEWAREIMPORTFAILURE        | Failed to import middleware  |                                                               |
-|            |                                | (consult Pilot log)          |                                                               |
+| 1342       | MIDDLEWAREIMPORTFAILURE        | Failed to import middleware  | Error code of the MiddlewareImportFailure exception class.    |
+|            |                                | (consult Pilot log)          | Set when a required third-party Python module (e.g. psutil,   |
+|            |                                |                              | rucio-client) cannot be imported. Maps to wrapper exit code   |
+|            |                                |                              | 76.                                                           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1343       | NOOUTPUTINJOBREPORT            | Found no output in job report| Set when output=[] in job report                              |
+| 1343       | NOOUTPUTINJOBREPORT            | Found no output in job report| Set when the job report contains an empty output list and the |
+|            |                                |                              | job's allowNoOutput flag is not set. The add_error_code call  |
+|            |                                |                              | is currently commented out in atlas/common.py — a warning is  |
+|            |                                |                              | logged instead, pending a policy decision.                    |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1344       | RESOURCEUNAVAILABLE            | Resource temporarily         | Set when get_current_cpu_consumption_time() fails due to      |
 |            |                                | unavailable                  | OSError exception raised in subprocess module (failed         |
 |            |                                | (consult Pilot log)          | os.fork()). To be extended in v 2.1.22+                       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1345       | SINGULARITYFAILEDUSERNAMESPACE | Singularity: Failed to create| Detected in stderr when the transform has a non-zero exit code|
-|            |                                | user namespace               |                                                               |
+| 1345       | SINGULARITYFAILEDUSERNAMESPACE | Singularity/Apptainer: Failed| Site issue; detected in stderr when the transform has a       |
+|            |                                | to create user namespace     | non-zero exit code and "Failed to create user namespace" is   |
+|            |                                |                              | present                                                       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1346       | TRANSFORMNOTFOUND              | Transform not found          | Detected in stderr when the transform has a non-zero exit code|
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1347       | UNSUPPORTEDSL5OS               | Unsupported SL5 OS           | Detected in stderr when the transform has a non-zero exit code|
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1348       | SINGULARITYRESOURCEUNAVAILABLE | Singularity: Resource        | Detected in stderr when the transform has a non-zero exit code|
-|            |                                | temporarily unavailable      |                                                               |
+| 1348       | SINGULARITYRESOURCEUNAVAILABLE | Singularity/Apptainer:       | Site issue; detected in stderr when the transform has a       |
+|            |                                | Resource temporarily         | non-zero exit code. Distinct from RESOURCEUNAVAILABLE (1344), |
+|            |                                | unavailable                  | which is a pilot-level OS fork failure                        |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1349       | UNRECOGNIZEDTRFARGUMENTS       | Unrecognized transform       | Detected in stderr when the transform has a non-zero exit code|
 |            |                                | arguments                    |                                                               |
@@ -360,9 +472,11 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | dump is removed. Note: currently the file name must be "core" |
 |            |                                |                              | (i.e. not "core.*")                                           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1356       | PREPROCESSFAILURE              | Pre-process command failed   |                                                               |
+| 1356       | PREPROCESSFAILURE              | Pre-process command failed   | Set when a pre-processing command defined in the job          |
+|            |                                |                              | definition (preprocess) exits with a non-zero code            |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1357       | POSTPROCESSFAILURE             | Post-process command failed  |                                                               |
+| 1357       | POSTPROCESSFAILURE             | Post-process command failed  | Set when a post-processing command defined in the job         |
+|            |                                |                              | definition (postprocess) exits with a non-zero code           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1358       | MISSINGRELEASEUNPACKED         | Missing release setup in     | Pilot requires that /release_setup.sh is present in unpacked  |
 |            |                                | unpacked container           | containers. It is not present in older containers             |
@@ -376,7 +490,10 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1361       | REMOTEFILECOULDNOTBEOPENED     | Remote file could not be     | For direct access jobs, the pilot attempts to open (and close)|
 |            |                                | opened                       | all input root files to avoid wasting CPU with the payload    |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1362       | XRDCPERROR                     | Xrdcp was unable to open file|                                                               |
+| 1362       | XRDCPERROR                     | Xrdcp was unable to open file| Detected in copytool/common.py when the string "Run: [ERROR]  |
+|            |                                |                              | Server responded with an error" is found in xrdcp output.     |
+|            |                                |                              | Distinct from UNREACHABLENETWORK (1327, network-level failure) |
+|            |                                |                              | and REMOTEFILECOULDNOTBEOPENED (1361, pre-flight open check).  |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1363       | KILLPAYLOAD                    | Raythena has decided to kill | If the pilot monitoring discovers a kill instruction file in  |
 |            |                                | payload                      | the pilot's work directory ($PILOT_HOME), it will terminate   |
@@ -386,49 +503,87 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | 1364       | MISSINGCREDENTIALS             | Unable to locate credentials | Error set if "Unable to locate credentials" is found in the S3|
 |            |                                | for S3 transfer              | transfer command output                                       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1365       | NOCTYPES                       | Python module ctypes not     |                                                               |
-|            |                                | available on worker node     |                                                               |
+| 1365       | NOCTYPES                       | Python module ctypes not     | The ctypes module is used by the pilot for CPU consumption    |
+|            |                                | available on worker node     | calculations. If it cannot be imported, this error is set     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1366       | CHECKSUMCALCFAILURE            | Failure during checksum      |                                                               |
-|            |                                | calculation                  |                                                               |
+| 1366       | CHECKSUMCALCFAILURE            | Failure during checksum      | Set when the adler32 or md5 checksum calculation of a         |
+|            |                                | calculation                  | staged-in or staged-out file raises an unexpected exception   |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1367       | COMMANDTIMEDOUT                | Command timed out            |                                                               |
+| 1367       | COMMANDTIMEDOUT                | Command timed out            | Set when a shell command run via execute_command_with_timeout |
+|            |                                |                              | exceeds its timeout. Also maps directly as a transform exit   |
+|            |                                |                              | code in resolve_transform_error()                             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1368       | REMOTEFILEOPENTIMEDOUT         | Remote file open timed out   |                                                               |
+| 1368       | REMOTEFILEOPENTIMEDOUT         | Remote file open timed out   | Set when the remote file open script returns exit code 3,     |
+|            |                                |                              | indicating the xrdcp/open attempt exceeded the allowed time   |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1369       | FRONTIER                       | Frontier error               |                                                               |
+| 1369       | FRONTIER                       | Frontier error               | Set when the payload log contains Frontier-related error      |
+|            |                                |                              | strings, indicating a conditions-data retrieval failure       |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1370       | VOMSPROXYABOUTTOEXPIRE         | VOMS proxy is about to expire| Internal use only.                                            |
+| 1370       | VOMSPROXYABOUTTOEXPIRE         | VOMS proxy is about to expire| Internal use only. Not a job failure; used as a trigger to    |
+|            |                                |                              | download a refreshed VOMS proxy before it expires             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1371       | BADOUTPUTFILENAME              | Output file name does not    | Naming convention can be defined in copytool_definitions.py   |
-|            |                                | follow naming convention     |                                                               |
+| 1371       | BADOUTPUTFILENAME              | Output file name does not    | Naming convention can be defined in copytool_definitions.py.  |
+|            |                                | follow naming convention     | The _error_messages entry describes this as "contains illegal |
+|            |                                |                              | characters"                                                   |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1372       | APPTAINERNOTINSTALLED          | VOMS proxy is about to expire| Apptainer not installed.                                      |
+| 1372       | APPTAINERNOTINSTALLED          | Apptainer not installed      | Identified by the string "Apptainer is not installed" in      |
+|            |                                |                              | stderr. Companion to SINGULARITYNOTINSTALLED (1325)           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1373       | CERTIFICATEHASEXPIRED          | Certificate has expired      |                                                               |
+| 1373       | CERTIFICATEHASEXPIRED          | Certificate has expired      | Set when the grid or VOMS certificate used for authentication |
+|            |                                |                              | has passed its validity end date                              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1374       | REMOTEFILEDICTDOESNOTEXIST     | Remote file open dictionary  |                                                               |
-|            |                                | does not exist               |                                                               |
+| 1374       | REMOTEFILEDICTDOESNOTEXIST     | Remote file open dictionary  | Set when the pilot cannot locate the state dictionary file    |
+|            |                                | does not exist               | written by the remote file open script, which is required to  |
+|            |                                |                              | determine whether input files are accessible                  |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1375       | LEASETIME                      | Lease time is up             | For DASK mode (internal use only)                             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1376       | LOGCREATIONTIMEOUT             | Log file creation timed out  |                                                               |
+| 1376       | LOGCREATIONTIMEOUT             | Log file creation timed out  | Set when the log tarball creation step does not complete      |
+|            |                                |                              | within the allowed time (defined in the pilot config file)    |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1377       | CVMFSISNOTALIVE                | CVMFS is not responding      | Pilot returns exit code 64 to the wrapper                     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1378       | LSETUPTIMEDOUT                 | Lsetup command timed out     |                                                               |
-|            |                                | during remote file open      |                                                               |
+| 1378       | LSETUPTIMEDOUT                 | Lsetup command timed out     | Set when the remote file open script returns exit code 2,     |
+|            |                                | during remote file open      | indicating that the lsetup step (ATLAS software setup) did    |
+|            |                                |                              | not complete in time                                          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1379       | PREEMPTION                     | Job was preempted            | Replaced SIGTERM error to PREEMPTION for Kubernetes resource  |
+| 1379       | PREEMPTION                     | Job was preempted            | Replaces SIGTERM (1201) for Kubernetes resources where a      |
+|            |                                |                              | SIGTERM is caused by node preemption rather than a deliberate |
+|            |                                |                              | kill. Allows the server to distinguish preempted jobs and     |
+|            |                                |                              | reschedule them automatically                                 |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1380       | ARCPROXYFAILURE                | General arcproxy failure     |                                                               |
+| 1380       | ARCPROXYFAILURE                | General arcproxy failure     | Set when the arcproxy command fails for a reason other than a |
+|            |                                |                              | shared-library loading error (ARCPROXYLIBFAILURE, 1381) or a  |
+|            |                                |                              | non-valid VOMS proxy (NOVOMSPROXY, 1177).                     |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1381       | ARCPROXYLIBFAILURE             | Arcproxy failure while       |                                                               |
-|            |                                | loading shared libraries     |                                                               |
+| 1381       | ARCPROXYLIBFAILURE             | Arcproxy failure while       | Set when arcproxy fails with a shared-library loading error,  |
+|            |                                | loading shared libraries     | typically indicating a missing or incompatible GSI/Globus     |
+|            |                                |                              | installation on the worker node                               |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1382       | PROXYTOOSHORT                  | Proxy is too short           | Verified at the beginning of the pilot. Proxy must be over    |
 |            |                                |                              | 72h long. Pilot returns exit code 80 to the wrapper           |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1383       | STAGEOUTAUTHENTICATIONFAILURE  | Authentication failure during|                                                               |
-|            |                                | stage-out                    |                                                               |
+| 1383       | STAGEOUTAUTHENTICATIONFAILURE  | Authentication failure during| Set when authentication fails during stage-out (e.g. invalid  |
+|            |                                | stage-out                    | token or certificate). Complement to                          |
+|            |                                |                              | STAGEINAUTHENTICATIONFAILURE (1338).                          |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1384       | QUEUENOTSETUPFORCONTAINERS     | Queue is not set up for      | Set when the pilot determines that a container job must be    |
+|            |                                | containers                   | run but container_type is not defined in CRIC for this queue. |
+|            |                                |                              | The job is failed immediately without attempting execution    |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1385       | NOJOBSINPANDA                  | No jobs in PanDA             | Internally used code. Set on HPC resources when the maximum   |
+|            |                                |                              | number of consecutive getjob failures (≥5) is reached,        |
+|            |                                |                              | indicating PanDA has no work to assign. Maps to wrapper exit  |
+|            |                                |                              | code 82                                                       |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1386       | PANDAQUEUENOTONLINE            | PanDA queue is not online    | Set when the pilot finds that the target PanDA queue is in an |
+|            |                                |                              | offline state (e.g. deliberately disabled by a site admin).   |
+|            |                                |                              | Maps to wrapper exit code 83 ("Site offline")                 |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1387       | ALLOCATIONERROR                | Failed to allocate memory    | Set when the cling JIT compiler inside ROOT reports           |
+|            |                                | for transform execution      | "Cannot allocate memory". This is caused by the worker node   |
+|            |                                | (cling JIT failure)          | exhausting the kernel's 64k VMA limit and is distinct from a  |
+|            |                                |                              | genuine OOM condition: increasing the memory allocation will  |
+|            |                                |                              | not help. The recommended retry action is to reduce the       |
+|            |                                |                              | number of input files per job (retryModule action 5)          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
