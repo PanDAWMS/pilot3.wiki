@@ -19,7 +19,7 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | error code of the StageInFailure exception class.             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1100       | REPLICANOTFOUND                | The rucio API function       | Defined and present in error messages but not currently       |
-|            |                                | list_replicas() did not      | assigned anywhere in the Pilot 3 source. It appears to be a   |
+|            |                                | list_replicas() did not      | assigned anywhere in the Pilot 3 source. It is a              |
 |            |                                | return any replicas. Check   | legacy code inherited from Pilot 1 and reserved for future    |
 |            |                                | log for details.             | use. The nearest active equivalents are NOREPLICAS (1326) and |
 |            |                                |                              | RUCIOLISTREPLICASFAILED (1322).                               |
