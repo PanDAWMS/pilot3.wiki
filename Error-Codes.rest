@@ -4,7 +4,7 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 | Error code | Acronym                        | Meaning                      | Notes                                                         |
 +============+================================+==============================+===============================================================+
 | 1008       | GENERALERROR                   | General pilot error,         | Catch-all error set when no more specific code applies. Also  |
-|            |                                | consult batch log            | set by the proxy validation code (proxy.py) when             |
+|            |                                | consult batch log            | set by the proxy validation code (proxy.py) when              |
 |            |                                |                              | grid-proxy-info or voms-proxy-info return an unexpected error.|
 |            |                                |                              | Maps to wrapper exit code 65.                                 |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
@@ -19,7 +19,7 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | error code of the StageInFailure exception class.             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1100       | REPLICANOTFOUND                | The rucio API function       | Defined and present in error messages but not currently       |
-|            |                                | list_replicas() did not      | assigned anywhere in the Pilot 3 source. It appears to be a  |
+|            |                                | list_replicas() did not      | assigned anywhere in the Pilot 3 source. It appears to be a   |
 |            |                                | return any replicas. Check   | legacy code inherited from Pilot 1 and reserved for future    |
 |            |                                | log for details.             | use. The nearest active equivalents are NOREPLICAS (1326) and |
 |            |                                |                              | RUCIOLISTREPLICASFAILED (1322).                               |
@@ -183,7 +183,7 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | the terminal or batch system to request a core dump before    |
 |            |                                |                              | terminating the process.                                      |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1203       | SIGSEGV                        | Job killed by signal: SIGSEGV| Registered in the pilot's signal handler. When received at   |
+| 1203       | SIGSEGV                        | Job killed by signal: SIGSEGV| Registered in the pilot's signal handler. When received at    |
 |            |                                |                              | the pilot process level it indicates a segmentation fault in  |
 |            |                                |                              | the pilot itself. Contrast with PAYLOADSIGSEGV (1328), which  |
 |            |                                |                              | is extracted from the payload job report.                     |
@@ -492,8 +492,8 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1362       | XRDCPERROR                     | Xrdcp was unable to open file| Detected in copytool/common.py when the string "Run: [ERROR]  |
 |            |                                |                              | Server responded with an error" is found in xrdcp output.     |
-|            |                                |                              | Distinct from UNREACHABLENETWORK (1327, network-level failure) |
-|            |                                |                              | and REMOTEFILECOULDNOTBEOPENED (1361, pre-flight open check).  |
+|            |                                |                              | Distinct from UNREACHABLENETWORK (1327, network-level failure)|
+|            |                                |                              | and REMOTEFILECOULDNOTBEOPENED (1361, pre-flight open check). |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1363       | KILLPAYLOAD                    | Raythena has decided to kill | If the pilot monitoring discovers a kill instruction file in  |
 |            |                                | payload                      | the pilot's work directory ($PILOT_HOME), it will terminate   |
