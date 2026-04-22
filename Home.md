@@ -29,7 +29,7 @@ Jobs are downloaded and processed sequentially until the Pilot runs out of time 
 * Identification and reporting of 130+ unique errors
 * Troublesome payloads can be debugged live (PanDA monitor) via the tail of latest modified file uploaded on each server update (every five minutes in debug mode) or live via near real-time logging with the help of Google Cloud Logging, Fluentd and Logstash
 * The Pilot is user (“experiment”) independent with the user code stored in plug-ins
-  * Pilot plug-ins exist for ATLAS, sPHENIX and Rubin
+  * Pilot plug-ins exist for ATLAS, sPHENIX, Vera Rubin, Darkside and SKA
 * The Pilot may run in stager mode, in which is only performs file staging
 * The current version is Python 3 compliant
   * A GitHub pull request triggers unit tests and flake8 verifications for Python 3.7, 3.8 and 3.9
