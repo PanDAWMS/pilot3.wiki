@@ -17,6 +17,7 @@
   * [Direct Access](Direct-access)
   * [Fallback Mechanism in Unified PanDA Queues](Fallback-Mechanism-in-Unified-PanDA-Queues)
   * [Memory Monitoring](Memory-monitoring)
+  * [Job Metrics](Job-metrics)
   * [Pilot release procedure](Pilot-release-procedure)
 
 ### Developer pages
