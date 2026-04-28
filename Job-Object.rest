@@ -1,8 +1,8 @@
 The Job object is an instance of the `JobData` class. It holds all information relevant to a given PanDA job. Below is a list of the data members of the `JobData` class along with explanations.
 
 | Data member | Type | Meaning |
-|---|---|---|
-| accessmode | String | Direct access instruction derived from `jobparams`. `'copy'` means copy-to-scratch; `'direct'` means direct access (remote I/O). Set to `'direct'` when `prodDBlockToken` (`storage_token`) is not `'local'` for non-lib data files — which is the signal from JEDI that direct access is permitted (e.g. when the user submitted with `--forceDirectIO`). Also set to `'direct'` when `transfertype` implies direct I/O and `storage_token != 'local'`, or for user analysis jobs when `storage_token != 'local'`. Can be explicitly overridden via `--accessmode=direct` or `--accessmode=copy` in `jobparams`, with copy-mode flags taking priority. Default is `'copy'`. |
+| --- | --- | --- |
+| accessmode | String | Direct access instruction derived from `jobparams`. `'copy'` means copy-to-scratch; `'direct'` means direct access (remote I/O). Set to `'direct'` when `prodDBlockToken` (`storage_token`) is not `'local'` for non-lib data files - which is the signal from JEDI that direct access is permitted (e.g. when the user submitted with `--forceDirectIO`). Also set to `'direct'` when `transfertype` implies direct I/O and `storage_token != 'local'`, or for user analysis jobs when `storage_token != 'local'`. Can be explicitly overridden via `--accessmode=direct` or `--accessmode=copy` in `jobparams`, with copy-mode flags taking priority. Default is `'copy'`. |
 | actualcorecount | Integer | Number of cores actually used by the payload, as measured during execution. |
 | allownooutput | String | Comma-separated list of output file name patterns that may be missing without causing the job to fail. If empty, all declared output files are required. |
 | alrbuserplatform | String | `ALRB_USER_PLATFORM` value encoded in the `platform`/`cmtconfig` field using `@` as a separator (e.g. `x86_64-centos7-gcc8-opt@centos7`). If present, the value after `@` is extracted and exported as `thePlatform` in the ALRB container setup. |
@@ -22,7 +22,7 @@ The Job object is an instance of the `JobData` class. It holds all information r
 | cpuconversionfactor | Integer | Conversion factor applied to CPU consumption time when reporting to the server. Default is `1`. |
 | cpufrequencies | List | List of CPU frequency measurements (in kHz) taken during the job by the memory monitor or similar utility. |
 | currentsize | Integer | Current size in bytes of the job object itself (used for monitoring memory growth of the pilot). |
-| datasetin | String | Input dataset name. **Deprecated** — this information has been moved to `FileSpec` objects in `indata`. |
+| datasetin | String | Input dataset name. **Deprecated** - this information has been moved to `FileSpec` objects in `indata`. |
 | dask_scheduler_ip | String | IP address of the Dask scheduler for Dask-enabled jobs. Set from the `scheduler_ip` field in the job definition. |
 | dbdata | Any | Database data payload from the job report (ATLAS-specific). |
 | dbtime | Any | Database timing information from the job report (ATLAS-specific). |
@@ -38,7 +38,7 @@ The Job object is an instance of the `JobData` class. It holds all information r
 | imagename | String | Container image name, extracted from `jobparams` (takes precedence) or from the job definition field `container_name`. |
 | imagename_jobdef | String | Container image name as received directly from the job definition (`container_name` field), before any `jobparams`-based override. |
 | indata | List | List of `FileSpec` objects describing the input files for this job. Populated by `prepare_infiles()` from `inFiles`, `ddmEndPointIn`, `scopeIn`, `prodDBlockToken`, etc. |
-| infilesguids | String | Comma-separated GUIDs for input files. **Deprecated** — this information has been moved to `FileSpec` objects in `indata`. |
+| infilesguids | String | Comma-separated GUIDs for input files. **Deprecated** - this information has been moved to `FileSpec` objects in `indata`. |
 | is_eventservice | Boolean | `True` for Event Service (ES) jobs, which process events individually rather than as a full job. |
 | is_eventservicemerge | Boolean | `True` for Event Service merge jobs, which combine the output of multiple ES jobs. |
 | is_hpo | Boolean | `True` for Hyper-Parameter Optimisation (HPO) jobs. |
