@@ -161,6 +161,89 @@ node = {
 
 ---
 
+## Overriding the prmon Command (fapptainer and nested-container HPC sites)
+
+### Background
+
+On HPC systems such as LUMI that do not support user namespaces, the pilot runs inside an **outer container** (e.g. an EL9 Apptainer image). The payload container is launched not by Apptainer running inside the pilot container, but by the **[fapptainer](https://source.coderefinery.org/slu/fapptainer) daemon** running on the host outside it. The fapptainer client inside the pilot container is a thin shim that forwards standard I/O to the real container; it has no child processes visible from within the pilot container.
+
+As a result, a prmon instance started by the pilot in the normal way monitors a nearly empty process tree and reports near-zero memory measurements. The correct approach is to start a real prmon instance **outside** the pilot container, where it can see the payload process tree, and provide the pilot with a replacement command that reads that prmon's output and writes the files the pilot expects.
+
+### Mechanism
+
+`get_utility_command_setup()` in `pilot/user/atlas/common.py` checks the environment variable `PILOT_PRMON_CMD` after building the standard prmon command. If the variable is set, the standard command is discarded and replaced with the override value. The resolved payload PID is appended as `--pid <pid>` so that the shim has it available if needed.
+
+`job.memorymonitor` is hard-set to `'prmon'` regardless of the override command name, ensuring the downstream output parser (`get_average_summary_dictionary_prmon()`) is always selected. This is correct because the shim is expected to write standard prmon-format output files.
+
+The job monitor restart logic is unaffected: if the shim process exits unexpectedly, the pilot will restart it using the same override command stored in `job.utilities['MemoryMonitor'][2]`.
+
+### Configuration
+
+The override can be set in two ways, listed in order of precedence:
+
+**CLI option** (takes precedence over the environment variable):
+```
+pilot.py ... --prmon-cmd /path/to/prmon-shim
+```
+
+**Environment variable** (set before pilot launch):
+```bash
+export PILOT_PRMON_CMD=/path/to/prmon-shim
+pilot.py ...
+```
+
+When `--prmon-cmd` is provided, `pilot.py` writes its value to `PILOT_PRMON_CMD` early in startup, superseding any value already in the environment.
+
+The effective command is logged at `INFO` level when the override is active:
+```
+prmon command overridden via PILOT_PRMON_CMD: /path/to/prmon-shim --pid 12345
+```
+
+### Shim contract
+
+The replacement command must honour the following contract so that the rest of the pilot's memory monitoring pipeline works without modification:
+
+| Requirement | Detail |
+|---|---|
+| **Output files** | Write `memory_monitor_output.txt` and `memory_monitor_summary.json` to the job work directory (the pilot's current working directory when it launches the shim). |
+| **File formats** | Standard prmon formats — tab-separated text for the `.txt` file; the prmon JSON schema (lowercase keys `vmem`, `rss`, `pss`, `swap`, etc.) for the `.json` file. See [Output Files](#output-files) above. |
+| **`SIGUSR1` handling** | On receipt of `SIGUSR1`, write the final `memory_monitor_summary.json` and exit cleanly. This signal is sent by the pilot when the payload finishes; the pilot then polls for up to 60 s for the file to appear. |
+| **`--pid` argument** | The pilot appends `--pid <pid>` to the override command. The shim may use this value or ignore it; it does not need to pass it through to the real prmon (which should already be running with the correct host-side PID). |
+| **Exit code** | Exit `0` on clean shutdown (after `SIGUSR1`). A non-zero exit triggers the pilot's subprocess-restart logic. |
+
+### Example shim sketch
+
+The following is a minimal illustration of what a fapptainer site's shim script might look like. It assumes a real prmon instance has already been started outside the pilot container and is writing its output to a known shared location.
+
+```bash
+#!/bin/bash
+# prmon-fapptainer-shim
+# Invoked by the pilot as: prmon-fapptainer-shim --pid <pid>
+# The --pid argument (from the pilot) is intentionally ignored;
+# the real prmon is running on the host with the correct PID.
+
+REAL_PRMON_WORKDIR="${FAPPTAINER_PRMON_DIR:?FAPPTAINER_PRMON_DIR must be set}"
+PILOT_WORKDIR="$(pwd)"
+
+# Forward SIGUSR1 to trigger final summary write and clean exit
+_shutdown() {
+    cp "${REAL_PRMON_WORKDIR}/memory_monitor_summary.json" "${PILOT_WORKDIR}/" 2>/dev/null
+    exit 0
+}
+trap _shutdown SIGUSR1
+
+# Continuously sync the live output file from the real prmon
+while true; do
+    cp "${REAL_PRMON_WORKDIR}/memory_monitor_output.txt" "${PILOT_WORKDIR}/" 2>/dev/null
+    sleep 60 &
+    wait $!
+done
+```
+
+The real prmon is started by the fapptainer host-side wrapper with the host-visible payload PID and writes into `$FAPPTAINER_PRMON_DIR`. The shim's job is simply to keep `memory_monitor_output.txt` current in the pilot's work directory and to write the final `memory_monitor_summary.json` on `SIGUSR1`.
+
+---
+
 ## Relevant Source Files
 
 | File | Role |
@@ -172,6 +255,7 @@ node = {
 | `pilot/api/memorymonitor.py` | Service API wrapper (`MemoryMonitoring` class) |
 | `pilot/info/jobdata.py` | Job state: `job.memorymonitor`, `job.utilities` |
 | `pilot/util/psutils.py` | PID lookup: `find_process_by_jobid()`, `get_command_by_pid()` |
+| `arguments.py` | CLI: `--prmon-cmd` option (`add_hpc_args()`) |
 
 ---
 
@@ -184,3 +268,4 @@ node = {
 | PID poll timeout | 120 × 5 s | Max wait for in-container PID in `get_proper_pid()` |
 | Post-exit poll | 20 × 3 s | Max wait for summary JSON in `post_memory_monitor_action()` |
 | Kill signal | `SIGUSR1` | Triggers prmon's clean-shutdown and final write |
+| Override env var | `PILOT_PRMON_CMD` | Replaces the standard prmon invocation when set |
