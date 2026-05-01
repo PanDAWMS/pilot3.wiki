@@ -161,7 +161,7 @@ node = {
 
 ---
 
-## Overriding the prmon Command (fapptainer and nested-container HPC sites)
+## Overriding the prmon command (fapptainer and nested-container HPC sites)
 
 ### Background
 
