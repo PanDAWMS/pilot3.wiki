@@ -96,21 +96,58 @@ The grace period is hardcoded at **10 minutes**. The `grace_secs` file in `$MACH
 
 ## Configuring features on sites without native support
 
-If your site does not set `$MACHINEFEATURES` or `$JOBFEATURES` automatically, you can populate them in your job prologue or wrapper script before launching the pilot.
+If your site does not set `$MACHINEFEATURES` or `$JOBFEATURES` automatically, you can populate them in your job prologue or wrapper script before launching the pilot. There are two approaches depending on whether the environment variables are already set by the site.
 
-### Example: writing shutdowntime for a SLURM job
+### Option 1 — Create the directory yourself (no site support)
+
+Create a dedicated directory, write the relevant feature files into it, and export the environment variable before launching the pilot:
+
+```bash
+export MACHINEFEATURES=/tmp/machine_features_${JOB_ID}
+mkdir -p "$MACHINEFEATURES"
+
+# Write individual feature files, e.g.:
+echo "<unix_epoch_timestamp>" > "$MACHINEFEATURES/shutdowntime"
+echo "16.0"                   > "$MACHINEFEATURES/hs06"
+echo "64"                     > "$MACHINEFEATURES/total_cpu"
+```
+
+The exact method for obtaining values such as the job end time depends on your batch system. For example, with SLURM:
 
 ```bash
 export MACHINEFEATURES=/tmp/machine_features_${SLURM_JOB_ID}
 mkdir -p "$MACHINEFEATURES"
 
-# Convert the SLURM job end time to a Unix epoch timestamp
 squeue -j "$SLURM_JOB_ID" -h --format=%e \
     | xargs -I{} date -d "{}" +%s \
     > "$MACHINEFEATURES/shutdowntime"
 ```
 
-The same principle applies to any batch system that exposes a job end time — write the epoch timestamp to the appropriate file and export the directory path before starting the pilot.
+### Option 2 — Write into an existing directory (partial site support)
+
+If `$MACHINEFEATURES` is already set by the site but the specific files you need are not populated, write the missing files directly into the existing directory:
+
+```bash
+echo "<unix_epoch_timestamp>" > "$MACHINEFEATURES/shutdowntime"
+```
+
+Do not overwrite files the site has already populated unless you intend to replace their values.
+
+### Timestamp format
+
+All time-valued feature files (`shutdowntime`, `shutdowntime_job`, `jobstart_secs`) must contain a **Unix epoch timestamp** — an integer number of seconds since 1970-01-01 00:00:00 UTC. Human-readable date strings (e.g. `2026-05-18T18:00:00`) will cause a conversion error at runtime and the value will be silently ignored.
+
+To convert a date string to an epoch timestamp:
+
+```bash
+date -d "2026-05-18T18:00:00" +%s
+# or, to convert directly from a SLURM-formatted end time:
+squeue -j "$SLURM_JOB_ID" -h --format=%e | xargs -I{} date -d "{}" +%s
+```
+
+### Timing requirement
+
+All feature files must be in place and the environment variables exported **before the pilot process starts**. The pilot reads the features directory on construction of `MachineFeatures` / `JobFeatures` — it does not watch for changes after that point (except for `shutdowntime`, which is re-read once per minute by the monitor thread).
 
 ## Verifying the configuration
 
