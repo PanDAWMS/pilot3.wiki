@@ -33,7 +33,7 @@
   * [Internal Threads](Internal-threads)
   * [Real-Time Logging](Real-time-logging)
   * Configuration
-    * [Environment variables](Pilot-env)
+    * [Machine and Job Features](Machine-and-job-features)
     * [Input options](Pilot-options)
     * [Configuration file](Pilot-configuration)
     * [Debug mode](Debug-mode)
