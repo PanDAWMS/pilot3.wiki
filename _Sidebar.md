@@ -19,6 +19,7 @@
   * [Memory Monitoring](Memory-monitoring)
   * [Job Metrics](Job-metrics)
   * [Pilot release procedure](Pilot-release-procedure)
+  * [Core count](Core-count)
 
 ### Developer pages
   * [New User](New-user)
