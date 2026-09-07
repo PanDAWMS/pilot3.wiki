@@ -1,5 +1,3 @@
-# Core dump analysis
-
 When the pilot kills a payload for looping, it dumps the process that is most
 likely to explain the loop and leaves everything needed to analyse that dump
 afterwards in the job log. This page describes which files to look for and how
