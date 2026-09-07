@@ -20,6 +20,7 @@
   * [Job Metrics](Job-metrics)
   * [Pilot release procedure](Pilot-release-procedure)
   * [Core count](Core-count)
+  * [Core dump analysis](Core-dump-analysis)
 
 ### Developer pages
   * [New User](New-user)
