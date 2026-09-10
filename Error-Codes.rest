@@ -244,6 +244,18 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | by Harvester. Note: the acronym in the source is              |
 |            |                                |                              | FAILEDBYSERVER (not KILLEDBYSERVER as in Pilot 1)             |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1237       | PAYLOADOOMKILL                 | Payload killed by cgroup OOM | Secondary code, always reported together with                 |
+|            |                                | (exceeded hard memory limit) | PAYLOADOUTOFMEMORY (1212), which remains the code sent to the |
+|            |                                |                              | server so that the retryModule can raise the memory           |
+|            |                                |                              | requirement. Set from the cgroups v2 memory.events counters   |
+|            |                                |                              | (oom_kill, oom_group_kill) of the subprocesses cgroup,        |
+|            |                                |                              | compared against a baseline taken at payload start so that a  |
+|            |                                |                              | kill from an earlier job of a multi-job pilot is not          |
+|            |                                |                              | attributed to the current one. Checked in-flight by the       |
+|            |                                |                              | cgroup monitor thread and again after the payload has         |
+|            |                                |                              | finished; only set if the payload also exited non-zero. Not   |
+|            |                                |                              | set if prmon already reported PAYLOADEXCEEDMAXMEM (1235)      |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
 | 1238       | ESNOEVENTS                     | Event service: no events     | Used in Event Service / Jumbo Jobs mode. Set when the server  |
 |            |                                |                              | has no more event ranges to assign to this pilot              |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
@@ -586,4 +598,40 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | genuine OOM condition: increasing the memory allocation will  |
 |            |                                |                              | not help. The recommended retry action is to reduce the       |
 |            |                                |                              | number of input files per job (retryModule action 5)          |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1388       | XRDACCESSRESTRICTED            | XRootD access restricted:    | Set when XRootD reports error [3010] with FullyRestricted or  |
+|            |                                | authorisation denied (proxy  | Restriction ... denied, i.e. the proxy does not carry a VOMS  |
+|            |                                | scope too narrow)            | role with sufficient privileges for that file or storage      |
+|            |                                |                              | area. Detected both during stage-in (copy tool output) and    |
+|            |                                |                              | during direct access (payload stdout), so that a permission   |
+|            |                                |                              | problem is not mistaken for a missing replica or a network    |
+|            |                                |                              | failure. Retrying with the same credentials will fail again;  |
+|            |                                |                              | the proxy role or the storage authorisation must be fixed     |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1389       | NOTIMELEFTFORNEWJOB            | Insufficient time remaining  | Internally used code. Set when the pilot ends without having  |
+|            |                                | to start a new job           | run any job because the remaining time - the minimum of the   |
+|            |                                |                              | proxy lifetime, the queue maxtime and any MachineFeatures     |
+|            |                                |                              | shutdown time - was below 30 minutes when a new job was to be |
+|            |                                |                              | requested. Reported at pilot level rather than attached to a  |
+|            |                                |                              | job. Maps to wrapper exit code 84. A too-short proxy reports  |
+|            |                                |                              | PROXYTOOSHORT (1382) instead                                  |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1390       | SETUPTIMEDOUT                  | Payload setup verification   | Set when the standalone setup verification command (asetup    |
+|            |                                | timed out                    | plus the ALRB/apptainer container startup it requires) does   |
+|            |                                |                              | not finish within its 10 minute limit and has to be killed by |
+|            |                                |                              | the pilot. Usually caused by container startup or CVMFS       |
+|            |                                |                              | access stalling on the worker node rather than by the setup   |
+|            |                                |                              | itself. A setup.stdout in the job work directory that is      |
+|            |                                |                              | truncated and does not end with "Done." confirms the command  |
+|            |                                |                              | was still running when it was killed                          |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1391       | LOOPINGJOBCVMFS                | Looping job killed by pilot  | Variant of LOOPINGJOB (1150), set when the payload is killed  |
+|            |                                | - CVMFS I/O errors on the    | for looping and CVMFS is at the same time found to be         |
+|            |                                | worker node                  | unreadable on the worker node - either because gdb could not  |
+|            |                                |                              | read the payload executable from /cvmfs with an input/output  |
+|            |                                |                              | error while taking the diagnostic core dump, or because the   |
+|            |                                |                              | pilot's own CVMFS health check failed. Either signal is       |
+|            |                                |                              | sufficient. A payload that cannot read its release will often |
+|            |                                |                              | appear to loop, so this points at the worker node rather than |
+|            |                                |                              | at the job                                                    |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
