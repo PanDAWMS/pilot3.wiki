@@ -625,13 +625,47 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | truncated and does not end with "Done." confirms the command  |
 |            |                                |                              | was still running when it was killed                          |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
-| 1391       | LOOPINGJOBCVMFS                | Looping job killed by pilot  | Variant of LOOPINGJOB (1150), set when the payload is killed  |
-|            |                                | - CVMFS I/O errors on the    | for looping and CVMFS is at the same time found to be         |
-|            |                                | worker node                  | unreadable on the worker node - either because gdb could not  |
-|            |                                |                              | read the payload executable from /cvmfs with an input/output  |
-|            |                                |                              | error while taking the diagnostic core dump, or because the   |
-|            |                                |                              | pilot's own CVMFS health check failed. Either signal is       |
-|            |                                |                              | sufficient. A payload that cannot read its release will often |
-|            |                                |                              | appear to loop, so this points at the worker node rather than |
-|            |                                |                              | at the job                                                    |
+| 1391       | PAYLOADPROXYDOWNLOADFAILURE    | Failed to download payload   | Set when the pilot fails to download the separate proxy that  |
+|            |                                | proxy from server            | some analysis jobs need for the payload; the job is failed    |
+|            |                                |                              | during validation, before the payload runs, so no processing  |
+|            |                                |                              | time is lost and the job can simply be retried. Four causes   |
+|            |                                |                              | are distinguished in the log: the server declined the request |
+|            |                                |                              | outright (no proxy available for that user/role); the server  |
+|            |                                |                              | could not be reached on either the current or the legacy      |
+|            |                                |                              | endpoint; a network problem persisted across three attempts   |
+|            |                                |                              | about ten seconds apart; or the proxy arrived but could not   |
+|            |                                |                              | be written to disk on the worker node (including a read-only  |
+|            |                                |                              | filesystem). The failure pattern across jobs points at the    |
+|            |                                |                              | cause: spread across users/sites points at the server or      |
+|            |                                |                              | credential service, a cluster at one site/node points at      |
+|            |                                |                              | local disk or network there, and failures confined to one     |
+|            |                                |                              | user point at that user's credentials or role registration.   |
+|            |                                |                              | Only user analysis jobs on queues not using unified dispatch  |
+|            |                                |                              | that run the payload in a container can show this code;       |
+|            |                                |                              | production jobs never request a payload proxy                 |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1392       | LOOPINGJOBCVMFS                | Looping job killed by pilot  | The pilot killed the payload for looping, and at the same     |
+|            |                                | - CVMFS I/O errors on the    | time found that CVMFS was not readable on the worker node. In |
+|            |                                | worker node                  | the case that prompted this code, gdb could not read the      |
+|            |                                |                              | payload's own executable from /cvmfs with an input/output     |
+|            |                                |                              | error while taking the diagnostic core dump. A payload that   |
+|            |                                |                              | cannot read its release will often appear to loop, so this    |
+|            |                                |                              | failure usually points at the site rather than at the job:    |
+|            |                                |                              | the same node is likely to fail other jobs in the same way.   |
+|            |                                |                              | The pilot log records the CVMFS path that failed and the      |
+|            |                                |                              | result of the pilot's own CVMFS health check                  |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1393       | PAYLOADWRITEFAILURE            | Payload failed to write      | Set when the payload cannot write its output ROOT file        |
+|            |                                | output file (local I/O       | because of a problem on the worker node, such as a failing    |
+|            |                                | error)                       | local disk, a full or over-quota scratch area, or a stale     |
+|            |                                |                              | network file system handle. ROOT reports the failure on       |
+|            |                                |                              | stdout and then marks the file as unwritable, so every        |
+|            |                                |                              | subsequent write to it also fails and the output file is left |
+|            |                                |                              | truncated. The transform frequently does not translate this   |
+|            |                                |                              | into a non-zero exit code, so the pilot detects the condition |
+|            |                                |                              | by parsing the payload log. This is a site or worker-node     |
+|            |                                |                              | problem, not a problem with the user's code or input data;    |
+|            |                                |                              | the job should be retried, preferably elsewhere. If the       |
+|            |                                |                              | failure was caused by a full file system or an exceeded       |
+|            |                                |                              | quota, NOLOCALSPACE (1098) is reported instead                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
