@@ -21,6 +21,7 @@
   * [Pilot release procedure](Pilot-release-procedure)
   * [Core count](Core-count)
   * [Core dump analysis](Core-dump-analysis)
+  * [Proxy handling](Proxy-handling)
 
 ### Developer pages
   * [New User](New-user)
