@@ -22,6 +22,7 @@
   * [Core count](Core-count)
   * [Core dump analysis](Core-dump-analysis)
   * [Proxy handling](Proxy-handling)
+  * [Telemetry](Telemetry)
 
 ### Developer pages
   * [New User](New-user)
