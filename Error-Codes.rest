@@ -669,3 +669,21 @@ When detecting a fatal problem, the Pilot assigns an error code and informs the 
 |            |                                |                              | failure was caused by a full file system or an exceeded       |
 |            |                                |                              | quota, NOLOCALSPACE (1098) is reported instead                |
 +------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1394       | TOKENTOOSHORT                  | OIDC token lifetime too      | The pilot's OIDC token would not remain valid until the next  |
+|            |                                | short for server updates     | server update and no X.509 fallback was available, so the     |
+|            |                                |                              | pilot did not take a job; or the token expired during the job |
+|            |                                |                              | and the server never received the final job update, even      |
+|            |                                |                              | though the job may have completed and its output been stored. |
+|            |                                |                              | Maps to wrapper exit code 85                                  |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
+| 1395       | STORAGESERVERERROR             | Storage endpoint reported an | The storage endpoint receiving the output file accepted the   |
+|            |                                | internal server error during | transfer but then failed internally (XRootD error [3012],     |
+|            |                                | stage-out                    | e.g. "Internal timeout (destination)"). This is a problem at  |
+|            |                                |                              | the storage site, not with the job or the pilot. Detected in  |
+|            |                                |                              | copytool/common.py during stage-out; such failures were       |
+|            |                                |                              | previously reported as STAGEOUTTIMEOUT (1152). Recoverable    |
+|            |                                |                              | for user jobs, like 1152. A retry may succeed if the problem  |
+|            |                                |                              | was transient; if the error persists across many jobs, the    |
+|            |                                |                              | storage endpoint should be reported to the site or DDM        |
+|            |                                |                              | operations                                                    |
++------------+--------------------------------+------------------------------+---------------------------------------------------------------+
