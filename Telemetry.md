@@ -1,8 +1,8 @@
 # Pilot telemetry
 
-Once per job, the pilot sends a structured telemetry record (the *pilot attributes*) to the PanDA server. The record holds all the time stamps the pilot records during the job, durations derived from them, and a few file counters. It is much more detailed than the six-number `pilotTiming` field of the job update (see [Timing Measurements](Timing-measurements)), which is sent as before and is not affected.
+Once per job, the pilot sends a structured telemetry record (the *pilot attributes*) to the PanDA server. The record holds all the time stamps the pilot records during the job, durations derived from them, file counters and a summary of the job's Rucio traces. It is much more detailed than the six-number `pilotTiming` field of the job update (see [Timing Measurements](Timing-measurements)), which is sent as before and is not affected.
 
-This page describes the contents of the record, when it is sent and to which endpoint. It reflects pilot 3.14.5.9 and schema version 1.
+This page describes the contents of the record, when it is sent and to which endpoint. It reflects schema version 2. Earlier pilot versions sent schema version 1, which had no `traces` section and no stage-out counters (see [Schema versions](#schema-versions)).
 
 ## Contents
 
@@ -13,9 +13,11 @@ This page describes the contents of the record, when it is sent and to which end
 - [timestamps](#timestamps)
 - [durations](#durations)
 - [counters](#counters)
+- [traces](#traces)
 - [Size limit and truncation](#size-limit-and-truncation)
 - [Example](#example)
 - [Comparison with pilotTiming](#comparison-with-pilottiming)
+- [Schema versions](#schema-versions)
 
 ## When it is sent
 
@@ -55,10 +57,11 @@ The `pilot_attributes` object:
 
 | Key | Type | Description |
 |---|---|---|
-| `schema_version` | integer | Version of the record layout. Currently `1` |
+| `schema_version` | integer | Version of the record layout. Currently `2` |
 | `timestamps` | object | Time stamps recorded by the pilot, see [timestamps](#timestamps) |
 | `durations` | object | Durations derived from the time stamps, see [durations](#durations) |
 | `counters` | object | File counters, see [counters](#counters) |
+| `traces` | object | Summary of the job's Rucio traces, see [traces](#traces) |
 | `truncated` | list of strings | Only present if the size limit was hit: the sections that were dropped, see [Size limit and truncation](#size-limit-and-truncation) |
 
 ## General rules
@@ -127,25 +130,54 @@ Each duration is simply the difference between two of the time stamps above (end
 | `n_output_files` | integer | Number of output files (log files not included) |
 | `output_bytes` | integer | Total size of the output files in bytes (log files not included) |
 | `n_altstaged` | integer | Number of output and log files transferred with the alternative stage-out |
+| `n_stageout_retried` | integer | Number of output and log files that needed more than one upload attempt. Attempts are counted by the rucio copytool, also in middleware containers. A file that failed its attempts and was then transferred with the alternative stage-out is counted here as well as in `n_altstaged` |
+| `stageout_attempts_max` | integer | Number of upload attempts allowed per file (pilot option `--stageout-attempts`, default 2) |
 
 Typical input status values are `transferred`, `remote_io` (direct access), `no_transfer` and `failed`.
+
+With `n_stageout_retried > 0`, a finished job had stage-out problems that a retry solved, and a failed job ran out of attempts. The reasons of the failed attempts are in [traces](#traces).
+
+## traces
+
+A summary of the Rucio traces of the job, taken from the job's background trace sender just before the final job update (see [Rucio Traces](Rucio-Traces)). The section is empty (`{}`) if the job had no background trace sender, e.g. in the HPC workflow, which sends every trace at once and does not count them.
+
+| Key | Type | Description |
+|---|---|---|
+| `sent` | integer | Traces accepted by the trace server |
+| `failed` | integer | Traces in requests that failed |
+| `abandoned` | integer | Traces not sent, or not confirmed, when the final update was due |
+| `invalid` | integer | Traces dropped because they could not be verified |
+| `requests` | integer | Requests sent to the trace server |
+| `parallel` | integer | Requests sent at the same time while sending was healthy (`PARALLEL_TRACES` in the queue catchall, default 1) |
+| `degraded` | boolean | `true` if a request failed or was slow, after which one request at a time was sent |
+| `sending_time` | integer | Total time of the requests, in seconds |
+| `final_wait` | integer | Time spent waiting for the remaining traces before the final update, in seconds |
+| `request_errors` | object | Number of failed requests per error code: the HTTP status code (e.g. `{"502": 3}`), or `1` when the reply had none (e.g. a time-out). Only present if a request failed |
+| `states` | object | Number of traces per event type and client state, e.g. `{"get_sm": {"DONE": 10, "STAGEIN_ATTEMPT_FAILED": 1}, "put_sm": {"DONE": 2}}`. Only present if there were traces |
+| `reasons` | list of objects | The most frequent combinations of event type, client state and reason, for the traces whose reason is not OK, most frequent first. At most 10 entries, each `{"event", "state", "reason", "count"}`, with the reason shortened to 100 characters. Only present if there is such a trace |
+| `n_reasons` | integer | Number of distinct combinations in `reasons`. Larger than the number of entries when more than 10 were found |
+
+Traces that did not reach the trace server (*lost* traces, reported as `rucioTracesLost` in the pilot log) are `failed` plus `abandoned`.
+
+The client states `STAGEIN_ATTEMPT_FAILED` and `STAGEOUT_ATTEMPT_FAILED` mark failed transfer attempts that were followed by another attempt: retries inside the Rucio download client for stage-in, and the pilot's own upload attempts (`--stageout-attempts`) for stage-out. The outcome of the last attempt is the state of the file's own trace (e.g. `DONE`).
 
 ## Size limit and truncation
 
 The uncompressed JSON of the `pilot_attributes` object is limited to 64 kB (65536 bytes). `job_id` and `pilot_version` do not count. The server checks the same limit after decompressing the request.
 
-In practice a record is well below 2 kB. If the limit were exceeded, the pilot would drop sections in this order until the record fits, listing each dropped section in `truncated`:
+In practice a record is below 2 kB, plus at most a few kB for the trace reasons. If the limit were exceeded, the pilot would drop sections in this order until the record fits, listing each dropped section in `truncated`:
 
-1. `counters`
-2. `durations`
+1. `traces`
+2. `counters`
+3. `durations`
 
-The time stamps are never dropped. If the record is still too large without counters and durations, it is not sent at all.
+The time stamps are never dropped. If the record is still too large without traces, counters and durations, it is not sent at all.
 
-Example of a truncated record: `{"schema_version": 1, "timestamps": {...}, "truncated": ["counters", "durations"]}`
+Example of a truncated record: `{"schema_version": 2, "timestamps": {...}, "truncated": ["traces", "counters", "durations"]}`
 
 ## Example
 
-Request body sent for a finished single-job pilot on a grid queue:
+Request body sent for a finished single-job pilot on a grid queue (schema version 1, pilot 3.14.5.9). Schema version 2 adds the stage-out counters and the `traces` section, shown in the next example:
 
 ```json
 {
@@ -205,6 +237,43 @@ A few things this example shows:
 - `setup` (13 s) is longer than `setup_pilot` (7 s). This is because `post_setup` was replaced by the setup end time found in the payload stdout, which includes setup done inside the payload.
 - `kill_signal` and `lsetup` are absent, since there was no kill signal and no `lsetup` time was measured.
 
+The parts added in schema version 2, for a job whose single output file was staged out at the second attempt (illustrative values):
+
+```json
+    "counters": {
+      "n_input_files": 1,
+      "input_bytes": 94834717,
+      "input_status": {"transferred": 1},
+      "n_output_files": 1,
+      "output_bytes": 1114318,
+      "n_altstaged": 0,
+      "n_stageout_retried": 1,
+      "stageout_attempts_max": 2
+    },
+    "traces": {
+      "sent": 4,
+      "failed": 0,
+      "abandoned": 0,
+      "invalid": 0,
+      "requests": 2,
+      "parallel": 1,
+      "degraded": false,
+      "sending_time": 1,
+      "final_wait": 0,
+      "states": {
+        "get_sm": {"DONE": 1},
+        "put_sm": {"STAGEOUT_ATTEMPT_FAILED": 1, "DONE": 1},
+        "put_sm_logs": {"DONE": 1}
+      },
+      "reasons": [
+        {"event": "put_sm", "state": "STAGEOUT_ATTEMPT_FAILED",
+         "reason": "Error on XrdCl::CopyProcess::Run(): [ERROR] Server responded with an error: [3012] Internal timeo...",
+         "count": 1}
+      ],
+      "n_reasons": 1
+    }
+```
+
 ## Comparison with pilotTiming
 
 The `pilotTiming` field of the final job update is unchanged. Its values can be approximately reproduced from the telemetry durations. Small differences are possible, since `pilotTiming` is computed from the unrounded time stamps.
@@ -219,3 +288,10 @@ The `pilotTiming` field of the final job update is unchanged. Its values can be 
 | time_payload_setup | `setup - remoteio` |
 
 In `pilotTiming`, the remote i/o verification time is moved from the setup time to the stage-in time. The telemetry durations are raw intervals without this correction.
+
+## Schema versions
+
+| Version | Changes |
+|---|---|
+| 1 | First version: `timestamps`, `durations`, `counters` |
+| 2 | `counters`: `n_stageout_retried` and `stageout_attempts_max` added. New `traces` section. `traces` is the first section dropped when the size limit is hit |
