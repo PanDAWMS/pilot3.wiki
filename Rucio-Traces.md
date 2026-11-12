@@ -24,11 +24,13 @@ Each job has a background **trace sender**, created by stage-in or stage-out. Co
 - Up to `PARALLEL_TRACES=<n>` requests are sent at the same time (queue catchall field, default 1, capped by `trace_max_parallel`).
 - Before the final server update, the remaining traces are sent (at most `trace_final_wait` seconds, or `trace_timeout` seconds once sending is degraded), and the job's trace report is logged.
 
+The counts of the trace report are also sent to the PanDA server with the pilot telemetry, see [Telemetry](Telemetry).
+
 What differs between the two alternatives below is **when** the waiting traces are sent.
 
 ### Alternative 1: hold traces (default)
 
-Setting: `trace_batch_wait: 60`.
+Setting: `trace_batch_wait: 300`.
 
 A trace is held for at most `trace_batch_wait` seconds so that more traces can join it. The waiting traces are sent when the first of these happens:
 
@@ -72,14 +74,17 @@ Copy-to-scratch jobs whose copytool downloads one file at a time get **one reque
 
 ### Examples from production jobs
 
-Both jobs ran on MWT2_TEST with a pilot that sends at once (alternative 2).
+All three jobs ran on MWT2_TEST. The first two ran with a pilot that sends at once (alternative 2), the third with a pilot that holds traces for 300 s (alternative 1).
 
-| Job | Traces | Requests sent | Requests with holding (60 s) |
+| Job | Traces | Requests, sent at once | Requests, held for 300 s |
 |---|---|---|---|
-| 7381062698 (pile-up, 11 input files) | 11 stage-in + 2 stage-out | 13 | 2 |
-| 7386436637 (pile-up reco, 10 input files) | 10 stage-in + 2 stage-out | 12 | 3 |
+| 7381062698 (pile-up, 11 input files) | 11 stage-in + 2 stage-out | 13 (measured) | 2 (worked out) |
+| 7386436637 (pile-up reco, 10 input files) | 10 stage-in + 2 stage-out | 12 (measured) | 2 (worked out) |
+| 7389762158 (pile-up reco, 10 input files) | 10 stage-in + 3 stage-out | — | 2 (measured) |
 
-The requests sent were measured in the pilot logs. The requests with holding are worked out from the times the traces were queued.
+The worked-out numbers come from the times the traces were queued in the pilot logs. In job 7389762158, stage-in took 84 s, so its 10 stage-in traces were sent in one request 300 s after the first one, and the 3 stage-out traces in one request at the end of the job.
+
+A hold time shorter than stage-in splits the stage-in traces. With the earlier test value of 60 s, job 7388118915 sent its 2 stage-in traces in 2 requests: downloading and checksumming its second, 22.6 GB, input file took 81 s.
 
 ## Configuration
 
@@ -87,7 +92,7 @@ All settings are in the `[Rucio]` section of `pilot/util/default.cfg`:
 
 | Setting | Default | Meaning |
 |---|---|---|
-| `trace_batch_wait` | 60 | Maximum time (s) a trace is held for more traces; 0 sends at once (alternative 2). A negative or non-numeric value gives the default |
+| `trace_batch_wait` | 300 | Maximum time (s) a trace is held for more traces; 0 sends at once (alternative 2). A negative or non-numeric value gives the default |
 | `trace_batch_size` | 100 | Maximum number of traces per request |
 | `trace_max_parallel` | 2 | Cap for `PARALLEL_TRACES` |
 | `trace_timeout` | 30 | Request time-out (s) |
@@ -107,35 +112,38 @@ There is no per-queue switch for `trace_batch_wait`. Per queue, only the number 
 When the sender is created, the log says which alternative is used:
 
 ```
-created background trace sender for job 7386436637 (1 trace request(s) at a time, traces held for at most 60 s)
-created background trace sender for job 7386436637 (1 trace request(s) at a time, traces sent at once)
+created background trace sender for job 7389762158 (1 trace request(s) at a time, traces held for at most 300 s)
+created background trace sender for job 7389762158 (1 trace request(s) at a time, traces sent at once)
 ```
 
 With holding, each round of requests is logged with its reason:
 
 ```
-queued 1 trace(s) for sending in the background (1 waiting, job …)
-queued 1 trace(s) for sending in the background (2 waiting, job …)
+queued 1 trace(s) for sending in the background (1 waiting, job 7389762158)
+queued 1 trace(s) for sending in the background (2 waiting, job 7389762158)
 …
-sending 9 trace(s) in 1 request(s) (held for 60 s)
-sending 2 trace(s) in 1 request(s) (end of job)
+sending 10 trace(s) in 1 request(s) (held for 300 s)
+…
+sending 3 trace(s) in 1 request(s) (end of job)
 ```
 
 The trace report at the end of the job shows the result. Bulk sending happened when there are fewer requests than sent traces:
 
 ```
-*** rucio traces of job …: sent=12, failed=0, abandoned=0, invalid=0, time=… s
-*** requests: 3 (up to 1 at a time, not degraded), time sending: … s, final wait: … s
+*** rucio traces of job 7389762158: sent=13, failed=0, abandoned=0, invalid=0, time=… s
+*** requests: 2 (up to 1 at a time, not degraded), time sending: … s, final wait: … s
 ```
 
 ## Trace report fields
 
-Each trace is a JSON object with the following fields.
+Each trace is a JSON object with the following fields. All time stamps are Unix epoch seconds (UTC).
+
+Every trace carries the time stamps of its own file, or of its own failed transfer attempt. Older pilot versions set `timeStart`, `relativeStart`, `transferStart` and `validateStart` once per stage-in or stage-out, so these were the same in all traces of a job, and a duration computed from them included the transfers of all the files before it.
 
 | Field name | Type | Meaning |
 |---|---|---|
 | appid | String | PanDA job id |
-| catStart | Float | Time stamp when Rucio has been queried for replica information |
+| catStart | Float | Start time of this file's transfer (the same as transferStart). Originally the time Rucio was queried for replica information, which the Rucio copytool now does as part of the transfer |
 | clientState | String | State at the time the trace is sent; e.g. INIT_REPORT, STAGEIN_FAILED, NO_REPLICA, STAGEIN_NOTALLOWED, STAGEIN_ATTEMPT_FAILED, STAGEOUT_ATTEMPT_FAILED, DONE |
 | dataset | String | Dataset name (prodDBlock from job definition - or destinationDblock) |
 | duid | | Currently not set by the Pilot |
@@ -149,18 +157,18 @@ Each trace is a JSON object with the following fields.
 | localSite | String | Local site name as defined by the RUCIO_LOCAL_SITE_ID environmental variable. If this is not set, then use the DDM endpoint |
 | pq | String | PanDA site name |
 | protocol | String | Name of copy tool used by the Pilot; e.g. xrdcp |
-| relativeStart | Float | Transfer start time. Currently the same time stamp as transferStart |
+| relativeStart | Float | Start time of this file's transfer, or of the failed attempt. Currently the same time stamp as transferStart |
 | remoteSite | String | DDM endpoint |
 | scope | String | Replica scope |
 | stateReason | String | Error message or explanation; e.g. BAD_COPYTOOL, OK, 'skip stagein file' |
 | suspicious | String | Currently not being reported by the pilot (always set to '0') |
 | taskid | String | PanDA task ID |
-| timeEnd | String | Time stamp when transfer or replica lookup, etc has been finished/failed by the pilot |
-| timeStart | Float | Start time of the trace report |
-| transferStart | Float | Transfer start time. Currently the same time stamp as relativeStart |
+| timeEnd | Float | Time stamp when transfer or replica lookup, etc has been finished/failed by the pilot. For a transfer, this includes the checksum verification |
+| timeStart | Float | Start time of the trace: the start of this file's transfer, or of the failed attempt. For traces without a transfer by the pilot (e.g. direct access, or no replica found), the start of stage-in |
+| transferStart | Float | Start time of this file's transfer, or of the failed attempt. Currently the same time stamp as relativeStart |
 | url | String | TURL in case of direct access for a given replica |
 | usr | String | The hash of the user DN (usrdn field); `hashlib.md5(job.prodUserID).hexdigest()` |
 | usrdn | String | The distinguished name of the user (DN) |
 | uuid | String | The hash of the JobDefinitionID (from the job definition) |
-| validateStart | Float | Time stamp when the Pilot performs checksum verification during stage-in and stage-out |
+| validateStart | Float | Time stamp when the Pilot starts to verify this file's checksum during stage-in and stage-out. Empty (null) if the Pilot does not verify the checksum itself (e.g. gfal-copy verifies it during the copy) and for failed transfer attempts. For direct access, the time the file sizes were compared with the replica information |
 | version | String | Currently not used by the Pilot |
