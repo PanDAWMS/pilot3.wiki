@@ -1,8 +1,8 @@
 # Pilot telemetry
 
-Once per job, the pilot sends a structured telemetry record (the *pilot attributes*) to the PanDA server. The record holds all the time stamps the pilot records during the job, durations derived from them, file counters and a summary of the job's Rucio traces. It is much more detailed than the six-number `pilotTiming` field of the job update (see [Timing Measurements](Timing-measurements)), which is sent as before and is not affected.
+Once per job, the pilot sends a structured telemetry record (the *pilot attributes*) to the PanDA server. The record holds all the time stamps the pilot records during the job, durations derived from them, file counters and a summary of the job's Rucio traces. It is much more detailed than the six-number `pilotTiming` field of the job update (see [Pilot timing](Pilot-timing)), which is sent as before and is not affected.
 
-This page describes the contents of the record, when it is sent and to which endpoint. It reflects schema version 2. Earlier pilot versions sent schema version 1, which had no `traces` section and no stage-out counters (see [Schema versions](#schema-versions)).
+This page describes the contents of the record, when it is sent and to which endpoint. It reflects schema version 2. Earlier pilot versions sent schema version 1, which had no `traces` section and no stage-out counters. For jobs without a record, the PanDA server creates a much smaller one from `pilotTiming` (schema version 0). All versions are listed in [Schema versions](#schema-versions).
 
 ## Contents
 
@@ -18,6 +18,8 @@ This page describes the contents of the record, when it is sent and to which end
 - [Example](#example)
 - [Comparison with pilotTiming](#comparison-with-pilottiming)
 - [Schema versions](#schema-versions)
+  - [Schema version 0 (server backfill)](#schema-version-0-server-backfill)
+  - [Keys per schema version](#keys-per-schema-version)
 
 ## When it is sent
 
@@ -29,6 +31,8 @@ It is not sent when:
 - the pilot does not update the server itself (pilot option `-z` / `--noserverupdate`, where the job state is reported by other means).
 
 A single attempt is made. If it fails, the failure is logged and nothing else happens: the record never affects the job, its state or its error codes.
+
+When the pilot did not send a record, e.g. because it was killed, the PanDA server creates one from `pilotTiming` when the job is archived (see [Schema version 0](#schema-version-0-server-backfill)).
 
 ## Endpoint
 
@@ -45,6 +49,12 @@ A successful call returns the standard API response:
 {"success": true, "message": "Inserted pilot attributes.", "data": null}
 ```
 
+The server stores one record per job. A second record for the same job is rejected:
+
+```json
+{"success": false, "message": "Pilot attributes for PandaID=7378803325 were already inserted and cannot be updated.", "data": null}
+```
+
 ## Request body
 
 | Key | Type | Description |
@@ -57,7 +67,7 @@ The `pilot_attributes` object:
 
 | Key | Type | Description |
 |---|---|---|
-| `schema_version` | integer | Version of the record layout. Currently `2` |
+| `schema_version` | integer | Version of the record layout. Currently `2`. Version `0` is reserved for records created by the PanDA server (see [Schema versions](#schema-versions)) |
 | `timestamps` | object | Time stamps recorded by the pilot, see [timestamps](#timestamps) |
 | `durations` | object | Durations derived from the time stamps, see [durations](#durations) |
 | `counters` | object | File counters, see [counters](#counters) |
@@ -65,6 +75,8 @@ The `pilot_attributes` object:
 | `truncated` | list of strings | Only present if the size limit was hit: the sections that were dropped, see [Size limit and truncation](#size-limit-and-truncation) |
 
 ## General rules
+
+These rules apply to the records sent by the pilot (schema version 1 and later). Records backfilled by the PanDA server (schema version 0) follow the `pilotTiming` conventions instead, see [Schema version 0](#schema-version-0-server-backfill).
 
 - All time stamps are integer Unix epoch seconds (UTC), and all durations are integer seconds.
 - A value that was not measured is **omitted**, never reported as 0. A reported 0 is a real measurement (typically an operation that took less than a second).
@@ -287,11 +299,83 @@ The `pilotTiming` field of the final job update is unchanged. Its values can be 
 | time_initial_setup | `initial_setup` |
 | time_payload_setup | `setup - remoteio` |
 
-In `pilotTiming`, the remote i/o verification time is moved from the setup time to the stage-in time. The telemetry durations are raw intervals without this correction.
+In `pilotTiming`, the remote i/o verification time is moved from the setup time to the stage-in time. The telemetry durations are raw intervals without this correction. For example, job 7378803325 had `setup` = 53, `stagein` = 3 and `remoteio` = 31 in the telemetry, and `time_payload_setup` = 22 and `time_stagein` = 34 in `pilotTiming`.
+
+There are two more differences (see [Pilot timing](Pilot-timing)):
+
+| | pilotTiming | Telemetry |
+|---|---|---|
+| Value not measured | Reported as 0 | Omitted |
+| Negative interval | Reported as a positive number | Kept negative |
+
+The records backfilled by the PanDA server (schema version 0) contain the `pilotTiming` values, so their `setup` and `stagein` must not be compared directly with those of schema version 1 and later.
 
 ## Schema versions
 
-| Version | Changes |
-|---|---|
-| 1 | First version: `timestamps`, `durations`, `counters` |
-| 2 | `counters`: `n_stageout_retried` and `stageout_attempts_max` added. New `traces` section. `traces` is the first section dropped when the size limit is hit |
+`schema_version` identifies the layout and the meaning of the record, and must be checked before records are compared. Readers should ignore keys they do not recognise.
+
+Version 0 is reserved for the records created by the PanDA server. The versions sent by the pilot start at 1. When a key is added, removed or changes meaning, the pilot increases the version, and the change is added to the tables below.
+
+| Version | Created by | Introduced in | Changes |
+|---|---|---|---|
+| 0 | PanDA server | TBD | Backfilled record for jobs without a pilot record, derived from `pilotTiming`. `source` and six `durations` only (see [below](#schema-version-0-server-backfill)) |
+| 1 | Pilot | Pilot TBD | First version: `timestamps`, `durations`, `counters` |
+| 2 | Pilot | Pilot TBD | `counters`: `n_stageout_retried` and `stageout_attempts_max` added. New `traces` section. `traces` is the first section dropped when the size limit is hit |
+
+### Schema version 0 (server backfill)
+
+When a job is archived without a pilot telemetry record, the PanDA server creates one from the `pilotTiming` field of the final job update (see [Pilot timing](Pilot-timing)). This covers e.g. jobs whose pilot was killed before the record was sent, and jobs at NorduGrid (NDGF) sites.
+
+- `pilot_version` is taken from the `pilotID` of the job.
+- `source` is `"panda_server_backfill"`.
+- `durations` holds the six `pilotTiming` values. There are no `timestamps`, `counters` or `traces`.
+
+| Duration | pilotTiming field | Differences from the same key in schema version 1 and later |
+|---|---|---|
+| `getjob` | `time_getjob` | |
+| `stagein` | `time_stagein` | Includes the remote i/o verification time (`stagein + remoteio` in schema version 1) |
+| `payload` | `time_payload` | |
+| `stageout` | `time_stageout` | |
+| `initial_setup` | `time_initial_setup` | |
+| `setup` | `time_payload_setup` | Excludes the remote i/o verification time (`setup - remoteio` in schema version 1) |
+
+For all six durations, 0 can also mean that the value was not measured, and a negative interval is reported as a positive number. The general rules for schema version 1 and later do not apply.
+
+Example (job 7402953282, pilot 3.14.5.13):
+
+```json
+{"schema_version": 0, "source": "panda_server_backfill",
+ "durations": {"getjob": 0, "stagein": 0, "payload": 36146, "stageout": 7, "initial_setup": 7, "setup": 15}}
+```
+
+### Keys per schema version
+
+✓ present (when measured), — not present. For schema version 0, see the differences above.
+
+| Section | Key | 0 | 1 | 2 | Notes |
+|---|---|:-:|:-:|:-:|---|
+| | `schema_version` | ✓ | ✓ | ✓ | |
+| | `source` | ✓ | — | — | `"panda_server_backfill"` |
+| | `truncated` | — | ✓ | ✓ | Only present if the size limit was hit. Dropped sections: v1 `counters`, `durations`; v2 also `traces` (first) |
+| `timestamps` | all keys | — | ✓ | ✓ | Same keys in v1 and v2 |
+| `durations` | `getjob` | ✓ | ✓ | ✓ | |
+| `durations` | `initial_setup` | ✓ | ✓ | ✓ | |
+| `durations` | `stagein` | ✓ | ✓ | ✓ | v0 includes the remote i/o verification time |
+| `durations` | `setup` | ✓ | ✓ | ✓ | v0 excludes the remote i/o verification time |
+| `durations` | `setup_pilot` | — | ✓ | ✓ | |
+| `durations` | `remoteio` | — | ✓ | ✓ | |
+| `durations` | `payload` | ✓ | ✓ | ✓ | |
+| `durations` | `stageout` | ✓ | ✓ | ✓ | |
+| `durations` | `log_tar` | — | ✓ | ✓ | |
+| `durations` | `final_update` | — | ✓ | ✓ | |
+| `durations` | `time_to_payload_start` | — | ✓ | ✓ | |
+| `durations` | `lsetup` | — | ✓ | ✓ | |
+| `counters` | `n_input_files` | — | ✓ | ✓ | |
+| `counters` | `input_bytes` | — | ✓ | ✓ | |
+| `counters` | `input_status` | — | ✓ | ✓ | |
+| `counters` | `n_output_files` | — | ✓ | ✓ | |
+| `counters` | `output_bytes` | — | ✓ | ✓ | |
+| `counters` | `n_altstaged` | — | ✓ | ✓ | |
+| `counters` | `n_stageout_retried` | — | — | ✓ | |
+| `counters` | `stageout_attempts_max` | — | — | ✓ | |
+| `traces` | all keys | — | — | ✓ | See [traces](#traces) |
