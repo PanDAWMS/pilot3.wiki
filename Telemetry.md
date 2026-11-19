@@ -1,6 +1,6 @@
 # Pilot telemetry
 
-Once per job, the pilot sends a structured telemetry record (the *pilot attributes*) to the PanDA server. The record holds all the time stamps the pilot records during the job, durations derived from them, file counters and a summary of the job's Rucio traces. It is much more detailed than the six-number `pilotTiming` field of the job update (see [Pilot timing](Pilot-timing)), which is sent as before and is not affected.
+Once per job, the pilot sends a structured telemetry record (the *pilot attributes*) to the PanDA server. The record holds all the time stamps the pilot records during the job, durations derived from them, file counters and a summary of the job's Rucio traces. It is much more detailed than the six-number `pilotTiming` field of the job update (see [Timing Measurements](Timing-Measurements)), which is sent as before and is not affected.
 
 This page describes the contents of the record, when it is sent and to which endpoint. It reflects schema version 2. Earlier pilot versions sent schema version 1, which had no `traces` section and no stage-out counters. For jobs without a record, the PanDA server creates a much smaller one from `pilotTiming` (schema version 0). All versions are listed in [Schema versions](#schema-versions).
 
@@ -301,7 +301,7 @@ The `pilotTiming` field of the final job update is unchanged. Its values can be 
 
 In `pilotTiming`, the remote i/o verification time is moved from the setup time to the stage-in time. The telemetry durations are raw intervals without this correction. For example, job 7378803325 had `setup` = 53, `stagein` = 3 and `remoteio` = 31 in the telemetry, and `time_payload_setup` = 22 and `time_stagein` = 34 in `pilotTiming`.
 
-There are two more differences (see [Pilot timing](Pilot-timing)):
+There are two more differences (see [Timing Measurements](Timing-Measurements)):
 
 | | pilotTiming | Telemetry |
 |---|---|---|
@@ -324,7 +324,7 @@ Version 0 is reserved for the records created by the PanDA server. The versions 
 
 ### Schema version 0 (server backfill)
 
-When a job is archived without a pilot telemetry record, the PanDA server creates one from the `pilotTiming` field of the final job update (see [Pilot timing](Pilot-timing)). This covers e.g. jobs whose pilot was killed before the record was sent, and jobs at NorduGrid (NDGF) sites.
+When a job is archived without a pilot telemetry record, the PanDA server creates one from the `pilotTiming` field of the final job update (see [Timing Measurements](Timing-Measurements)). This covers e.g. jobs whose pilot was killed before the record was sent, and jobs at NorduGrid (NDGF) sites.
 
 - `pilot_version` is taken from the `pilotID` of the job.
 - `source` is `"panda_server_backfill"`.
