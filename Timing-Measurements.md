@@ -6,7 +6,7 @@ The pilot sends a timing string to the server during the final job update (finis
 pilotTiming = time_getjob|time_stagein|time_payload|time_stageout|time_initial_setup|time_payload_setup
 ```
 
-All values are integer seconds. A much more detailed record of the job timing, with all the time stamps the pilot records, is sent separately once per job as the [Pilot telemetry](Pilot-telemetry). The `pilotTiming` field is not affected by it and is still sent as before.
+All values are integer seconds. A much more detailed record of the job timing, with all the time stamps the pilot records, is sent separately once per job as the [Telemetry](Telemetry). The `pilotTiming` field is not affected by it and is still sent as before.
 
 | Field | Measured from → to | Description |
 |---|---|---|
@@ -17,7 +17,7 @@ All values are integer seconds. A much more detailed record of the job timing, w
 | `time_initial_setup` | `multijob_start_time` → `pre_getjob` | Time from pilot start until the getJob operation. In a multi-job pilot, measured from the start of the current job cycle. During this time the pilot downloads the queue data, checks the proxy lifetime, etc. |
 | `time_payload_setup` | `pre_setup` → `post_setup`, minus the remote i/o verification time | Time for the payload setup. If a `%H:%M:%S %Y/%m/%d` time/date string is present at the beginning of payload.stdout, the pilot uses it as the end of the setup once the payload has finished, so the value may include setup done inside the payload. Excludes the remote i/o verification (see [Remote i/o correction](#remote-io-correction)) |
 
-The time stamp names are those used in the [Pilot telemetry](Pilot-telemetry#timestamps).
+The time stamp names are those used in the [Telemetry](Telemetry#timestamps).
 
 ## How the values are computed
 
@@ -37,7 +37,7 @@ Pilot versions up to at least June 2022 reported `time_total_setup` (`time_initi
 
 ## Use in backfilled telemetry
 
-For jobs without a pilot telemetry record, the PanDA server creates one from `pilotTiming` when the job is archived (schema version 0, see [Pilot telemetry](Pilot-telemetry#schema-version-0-server-backfill)). Its durations are the `pilotTiming` values described on this page, including the remote i/o correction and the 0 for values that were not measured.
+For jobs without a pilot telemetry record, the PanDA server creates one from `pilotTiming` when the job is archived (schema version 0, see [Telemetry](Telemetry#schema-version-0-server-backfill)). Its durations are the `pilotTiming` values described on this page, including the remote i/o correction and the 0 for values that were not measured.
 
 # CPU Consumption
 
