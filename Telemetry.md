@@ -318,9 +318,9 @@ Version 0 is reserved for the records created by the PanDA server. The versions 
 
 | Version | Created by | Introduced in | Changes |
 |---|---|---|---|
-| 0 | PanDA server | TBD | Backfilled record for jobs without a pilot record, derived from `pilotTiming`. `source` and six `durations` only (see [below](#schema-version-0-server-backfill)) |
-| 1 | Pilot | Pilot TBD | First version: `timestamps`, `durations`, `counters` |
-| 2 | Pilot | Pilot TBD | `counters`: `n_stageout_retried` and `stageout_attempts_max` added. New `traces` section. `traces` is the first section dropped when the size limit is hit |
+| 0 | PanDA server | November 2026 | Backfilled record for jobs without a pilot record, derived from `pilotTiming`. `source` and six `durations` only (see [below](#schema-version-0-server-backfill)) |
+| 1 | Pilot | v 3.14.5 | First version: `timestamps`, `durations`, `counters` |
+| 2 | Pilot | v 3.15.1 | `counters`: `n_stageout_retried` and `stageout_attempts_max` added. New `traces` section. `traces` is the first section dropped when the size limit is hit |
 
 ### Schema version 0 (server backfill)
 
